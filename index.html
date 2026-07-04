@@ -74,36 +74,117 @@
     font-weight:700;
   }
 
-  /* summary strip */
-  .summary{
+  /* overview: calendar + summary side */
+  .overview-row{
     display:flex;
-    gap:0;
+    gap:16px;
+    margin:18px 0 30px;
+    align-items:stretch;
+  }
+  .calendar-box{
+    flex:1;
+    min-width:0;
     border:1px solid var(--line);
     background:var(--paper-raise);
-    margin:18px 0 30px;
+    padding:14px 14px 8px;
   }
-  .summary .cell{
-    flex:1;
-    padding:12px 16px;
-    border-right:1px solid var(--line-soft);
-    text-align:center;
-  }
-  .summary .cell:last-child{border-right:none;}
-  .summary .num{
+  .calendar-weekdays{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
     font-family:"Roboto Mono",monospace;
-    font-size:24px;
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--line-soft);
+    margin-bottom:4px;
+  }
+  .calendar-weekdays .wd.sun{color:var(--stamp);}
+  .calendar-weekdays .wd.sat{color:var(--ink-soft);}
+  .calendar-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    grid-auto-rows:minmax(64px,auto);
+    gap:2px;
+  }
+  .cal-cell{
+    border:1px solid transparent;
+    padding:4px 4px 3px;
+    min-height:64px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .cal-cell.empty{background:none;}
+  .cal-cell.has-day{border-color:var(--line-soft);}
+  .cal-cell.is-today{
+    border-color:var(--stamp);
+    background:rgba(178,58,47,0.05);
+  }
+  .cal-daynum{
+    font-family:"Roboto Mono",monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .cal-cell.is-today .cal-daynum{color:var(--stamp);}
+  .cal-items{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+    overflow:hidden;
+  }
+  .cal-item-chip{
+    font-size:9.5px;
+    line-height:1.3;
+    padding:1px 3px;
+    border-radius:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .cal-item-chip.notice{background:#F4E3C6;color:var(--amber);}
+  .cal-item-chip.filing{background:#DCE1EA;color:var(--ink);}
+  .cal-item-chip.payment{background:#F1D9D5;color:var(--stamp);}
+  .cal-item-chip.done{background:#DCEAE4;color:var(--seal-green);text-decoration:line-through;}
+
+  .summary-side{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    width:150px;
+    flex-shrink:0;
+  }
+  .side-cell{
+    flex:1;
+    border:1px solid var(--line);
+    background:var(--paper-raise);
+    padding:14px 12px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  .side-cell .num{
+    font-family:"Roboto Mono",monospace;
+    font-size:26px;
     font-weight:700;
     line-height:1;
   }
-  .summary .label{
+  .side-cell .label{
     font-size:11px;
     color:var(--muted);
     margin-top:6px;
     letter-spacing:0.04em;
   }
-  .summary .overdue .num{color:var(--stamp);}
-  .summary .soon .num{color:var(--amber);}
-  .summary .ok .num{color:var(--seal-green);}
+  .side-cell.overdue .num{color:var(--stamp);}
+  .side-cell.soon .num{color:var(--amber);}
+  .side-cell.ok .num{color:var(--seal-green);}
+
+  @media(max-width:640px){
+    .overview-row{flex-direction:column;}
+    .summary-side{flex-direction:row;width:100%;}
+    .cal-item-chip{font-size:8.5px;}
+  }
 
   /* section */
   /* view toolbar */
@@ -176,6 +257,7 @@
   .tag-chip.tag-notice.active{background:var(--amber);border-color:var(--amber);}
   .tag-chip.tag-filing.active{background:var(--ink);border-color:var(--ink);}
   .tag-chip.tag-payment.active{background:var(--stamp);border-color:var(--stamp);}
+  .tag-chip.tag-office.active{background:#5B4B8A;border-color:#5B4B8A;}
 
   .item-tag{
     display:inline-block;font-family:"Roboto Mono",monospace;
@@ -185,6 +267,7 @@
   .item-tag.notice{background:#F4E3C6;color:var(--amber);}
   .item-tag.filing{background:#DCE1EA;color:var(--ink);}
   .item-tag.payment{background:#F1D9D5;color:var(--stamp);}
+  .item-tag.office{background:#E3DEF0;color:#5B4B8A;}
 
   .row{
     display:grid;
@@ -384,12 +467,6 @@
     </div>
   </div>
 
-  <div class="summary">
-    <div class="cell overdue"><div class="num mono" id="cntOverdue">0</div><div class="label">기한초과</div></div>
-    <div class="cell soon"><div class="num mono" id="cntSoon">0</div><div class="label">3일 이내</div></div>
-    <div class="cell ok"><div class="num mono" id="cntOk">0</div><div class="label">진행중</div></div>
-  </div>
-
   <div class="view-toolbar">
     <div class="vt-nav">
       <button class="vt-btn" onclick="stepPeriod(-1)">◀</button>
@@ -398,6 +475,20 @@
       <button class="vt-btn vt-today" onclick="goToday()">오늘</button>
     </div>
     <button class="vt-btn vt-mode" id="modeToggleBtn" onclick="toggleViewMode()">연간보기</button>
+  </div>
+
+  <div class="overview-row" id="overviewRow">
+    <div class="calendar-box" id="calendarBox">
+      <div class="calendar-weekdays">
+        <div class="wd sun">일</div><div class="wd">월</div><div class="wd">화</div><div class="wd">수</div><div class="wd">목</div><div class="wd">금</div><div class="wd sat">토</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+    <div class="summary-side">
+      <div class="side-cell overdue"><div class="num mono" id="cntOverdue">0</div><div class="label">기한초과</div></div>
+      <div class="side-cell soon"><div class="num mono" id="cntSoon">0</div><div class="label">3일 이내</div></div>
+      <div class="side-cell ok"><div class="num mono" id="cntOk">0</div><div class="label">진행중</div></div>
+    </div>
   </div>
 
   <section class="block">
@@ -410,6 +501,7 @@
       <button class="tag-chip tag-notice" data-tag="notice" onclick="setTagFilter('notice')">안내</button>
       <button class="tag-chip tag-filing" data-tag="filing" onclick="setTagFilter('filing')">신고</button>
       <button class="tag-chip tag-payment" data-tag="payment" onclick="setTagFilter('payment')">납부</button>
+      <button class="tag-chip tag-office" data-tag="office" onclick="setTagFilter('office')">사무실</button>
     </div>
     <div class="panel" id="panelRecur">
       <div class="fields">
@@ -423,18 +515,40 @@
             <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagNotice"> 안내</label>
             <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagFiling" checked> 신고</label>
             <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagPayment"> 납부</label>
+            <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagOffice"> 사무실</label>
           </div>
         </div>
         <div>
-          <label>해당 월</label>
-          <div class="months" id="rMonths"></div>
-        </div>
-        <div>
-          <label>일자</label>
+          <label>반복 유형</label>
           <div class="day-opts">
-            <input type="number" id="rDay" min="1" max="31" style="width:60px" value="10">
-            <label style="border:none;padding:0;font-size:12px;"><input type="checkbox" id="rLastDay"> 말일</label>
+            <label style="border:none;padding:0;font-size:12px;"><input type="radio" name="rRepeatType" id="rRepeatMonthly" checked onchange="onRepeatTypeToggle()"> 매월</label>
+            <label style="border:none;padding:0;font-size:12px;"><input type="radio" name="rRepeatType" id="rRepeatWeekly" onchange="onRepeatTypeToggle()"> 매주</label>
           </div>
+        </div>
+        <div id="rMonthlyFields" style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div>
+            <label>해당 월</label>
+            <div class="months" id="rMonths"></div>
+          </div>
+          <div>
+            <label>일자</label>
+            <div class="day-opts">
+              <input type="number" id="rDay" min="1" max="31" style="width:60px" value="10">
+              <label style="border:none;padding:0;font-size:12px;"><input type="checkbox" id="rLastDay"> 말일</label>
+            </div>
+          </div>
+        </div>
+        <div id="rWeeklyFields" style="display:none;">
+          <label>요일</label>
+          <select id="rWeekday" style="font-family:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);">
+            <option value="1" selected>월요일</option>
+            <option value="2">화요일</option>
+            <option value="3">수요일</option>
+            <option value="4">목요일</option>
+            <option value="5">금요일</option>
+            <option value="6">토요일</option>
+            <option value="0">일요일</option>
+          </select>
         </div>
         <div style="flex:1;min-width:160px;">
           <label>메모</label>
@@ -447,9 +561,6 @@
       </div>
     </div>
     <div id="recurList"></div>
-    <div class="memo" style="margin-top:8px;">
-      ※ 기본 제공 항목은 국세청 국세신고안내(nts.go.kr), 국민건강보험법 시행령, 관련 공단 안내를 바탕으로 정리한 예시입니다. 지방소득세·4대보험·일용직 근로내용확인신고·국민연금 소득총액신고·건강보험 보수총액 통보는 각각 위택스, 4대사회보험정보연계센터, 근로복지공단, 국민연금공단, 국민건강보험공단 소관으로 국세청과 별개 기관입니다. 특히 건강보험 보수총액 통보(3/10)와 국민연금 소득총액신고(5/31)는 근로소득 간이지급명세서를 기한 내 제출한 경우 원칙적으로 생략되지만, 개인사업장 대표자·과세자료와 30% 이상 차이·휴복직자 등은 여전히 신고 대상이니 거래처별로 반드시 확인하세요. "○차 안내" 항목(부가세 신고·납부, 종합소득세, 성실신고확인)은 법정기한이 아니라 거래처 자료요청·사전고지를 위한 사무소 내부관리용 체크포인트이니 실제 법정기한과 혼동하지 마세요. "개인사업자 신용카드·계좌 등록 안내"도 매월 반복되는 내부 체크포인트로, 사업용신용카드 자체는 법정 등록의무가 아니지만(등록 시 매입세액공제 자료 조회 편의), 복식부기의무자의 사업용계좌 신고는 소득세법상 의무이며 미신고·미사용 시 가산세가 부과되니 대상 거래처는 별도로 확인이 필요합니다. "양도소득세·상속세·증여세 신고 대상 확인"(매월 말일)도 법정기한 자체가 아니라, 이 3개 세목의 신고기한이 모두 "해당 월의 말일부터 기산"되는 구조(양도 2개월·상속 6개월·증여 3개월)라 매월 말일에 그 달 발생 건을 훑어 기한을 계산해두기 위한 내부 체크포인트입니다. 실제 건별 법정신고일이 확정되면 "의뢰 건별 처리기한"에 개별 등록해서 관리하세요. 사업장 유형(개인·법인)·과세기간·직전 과세기간 실적 등에 따라 실제 대상 여부와 기한이 달라질 수 있으니 홈택스·해당 기관 공지로 재확인 후 사용하세요.
-    </div>
   </section>
 
   <section class="block">
@@ -482,18 +593,20 @@
       </div>
     </div>
     <div id="reqList"></div>
-    <div class="memo">※ 회신일 = 의뢰일 + 5영업일(토·일요일 제외 자동계산). 법정신고일은 해당 건의 실제 세법상 신고·납부기한을 직접 입력하세요(홈택스·국세청 기준으로 확인).</div>
+    <div class="memo">※ 회신일 = 의뢰일 + 5영업일(토·일요일 제외 자동계산). 법정신고일은 해당 건의 실제 세법상 신고·납부기한을 직접 입력하세요(홈택스·국세청 기준으로 확인). 이 목록은 to-do 방식으로, 월/연 이동과 무관하게 완료 체크 전까지 계속 표시됩니다.</div>
     <button class="done-toggle" id="toggleDoneBtn" onclick="toggleDoneView()">완료된 의뢰 보기</button>
     <div id="reqDoneList" class="done-list" style="display:none;"></div>
   </section>
 
   <footer class="util">
-    <span>브라우저(이 PC)에 저장됩니다 · 의뢰 건은 각 항목의 🗓 링크로 구글 캘린더에 등록하세요</span>
+    <span>브라우저(이 PC)에 저장됩니다 · 의뢰 건은 각 항목의 🗓 링크로 구글 캘린더에 등록하세요<span id="cloudStatusNote"></span></span>
     <span>
       <button onclick="requestNotifyPermission()">알림 켜기</button>
       <button onclick="exportData()">내보내기</button>
       <button onclick="document.getElementById('importFile').click()">불러오기</button>
       <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+      <button onclick="cloudLoadRequests()" id="syncBtn" style="display:none;">🔄 동기화</button>
+      <button onclick="resetSheetPassword()" id="pwBtn" style="display:none;">🔒 비밀번호 변경</button>
     </span>
   </footer>
 
@@ -504,6 +617,77 @@
 <script>
 /* ---------- 상태 ---------- */
 const STORAGE_KEY = 'taxmancall_deadline_v1';
+
+/* ================================================================
+   구글 시트 연동 설정 (의뢰 건별 처리기한 - 사무실 공용 공유용)
+   ----------------------------------------------------------------
+   1. 구글 시트를 하나 만들고 확장 프로그램 > Apps Script에서
+      별도로 안내드린 Code.gs 내용을 붙여넣은 뒤 PASSWORD를
+      사무실 공용 비밀번호로 바꿉니다.
+   2. 배포 > 새 배포 > 웹앱, 실행 계정 "나", 액세스 권한 "모든 사용자"로
+      배포하고 생성된 웹앱 URL을 아래 GAS_URL에 붙여넣습니다.
+   3. GAS_URL을 채우지 않으면 이 기능은 자동으로 꺼지고, 기존처럼
+      이 브라우저에만 저장되는 방식으로 동작합니다(정기 신고 기한은
+      항상 브라우저 로컬에만 저장되며 공유 대상이 아닙니다).
+   ================================================================ */
+const GAS_URL = ''; // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
+const SHEET_PW_KEY = 'taxmancall_sheet_pw';
+
+function cloudEnabled(){ return !!GAS_URL; }
+
+function getSheetPassword(promptIfMissing){
+  let pw = localStorage.getItem(SHEET_PW_KEY);
+  if(!pw && promptIfMissing){
+    pw = window.prompt('사무실 공용 비밀번호를 입력하세요 (구글 시트 연동)');
+    if(pw) localStorage.setItem(SHEET_PW_KEY, pw);
+  }
+  return pw || '';
+}
+function resetSheetPassword(){
+  localStorage.removeItem(SHEET_PW_KEY);
+  toast('비밀번호를 다시 입력해주세요.');
+  cloudLoadRequests();
+}
+
+async function cloudLoadRequests(){
+  if(!cloudEnabled()) return;
+  const pw = getSheetPassword(true);
+  if(!pw) return;
+  try{
+    const res = await fetch(`${GAS_URL}?password=${encodeURIComponent(pw)}`);
+    const json = await res.json();
+    if(!json.ok){
+      toast('구글 시트 연동 실패: ' + (json.error || '비밀번호를 확인해주세요.'));
+      if(/비밀번호/.test(json.error || '')) localStorage.removeItem(SHEET_PW_KEY);
+      return;
+    }
+    state.requests = json.data || [];
+    saveState();
+    render();
+    toast('구글 시트에서 의뢰 목록을 불러왔습니다.');
+  }catch(err){
+    toast('구글 시트 연결에 실패했습니다. 이 PC에 저장된 내용으로 표시합니다.');
+  }
+}
+
+async function cloudSaveRequests(){
+  if(!cloudEnabled()) return;
+  const pw = getSheetPassword(false);
+  if(!pw) return;
+  try{
+    const res = await fetch(GAS_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, // Apps Script CORS preflight 회피
+      body: JSON.stringify({ password: pw, data: state.requests })
+    });
+    const json = await res.json();
+    if(!json.ok){
+      toast('구글 시트 저장 실패: ' + (json.error || '비밀번호를 확인해주세요.'));
+    }
+  }catch(err){
+    toast('구글 시트 저장에 실패했습니다. 네트워크를 확인해주세요.');
+  }
+}
 let state = loadState();
 
 function loadState(){
@@ -538,6 +722,17 @@ function loadState(){
       {id:'r23', name:'양도소득세 예정신고 대상 확인', months:'every', day:'last', memo:'예정신고기한 기산일: 양도일이 속하는 달의 말일부터 2개월(부동산 등)/양도일이 속하는 반기의 말일부터 2개월(주식), 소득세법 §105·106, 국세청', tags:['notice'], completions:{}},
       {id:'r24', name:'상속세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 상속개시일이 속하는 달의 말일부터 6개월, 상속세및증여세법 §67①, 국세청', tags:['notice'], completions:{}},
       {id:'r25', name:'증여세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 증여일이 속하는 달의 말일부터 3개월, 상속세및증여세법 §68①, 국세청', tags:['notice'], completions:{}},
+      {id:'r26', name:'근로소득 간이지급명세서(상용근로자) 제출', months:[1,7], day:31, memo:'상반기(1~6월) 지급분→7/31, 하반기(7~12월) 지급분→익년1/31 제출. 소득세법 §164의3①. 매월 제출 전환은 2027.1.1 시행 예정(소규모사업자는 2028.12.31까지 반기 제출 유예), 국세청', tags:['filing'], completions:{}},
+      {id:'r27', name:'연말정산(근로소득세액) 계산 완료', months:[2], day:'last', memo:'다음연도 2월분 근로소득 지급 시 연말정산(2월분을 2월말까지 미지급 시 2월 말일 지급 간주), 소득세법 §137①, 국세청', tags:['filing'], completions:{}},
+      {id:'r28', name:'연말정산분 원천세 신고·납부 및 지급명세서 제출', months:[3], day:10, memo:'연말정산 원천징수이행상황신고·납부 및 근로소득 지급명세서 제출기한, 소득세법 §128, §164①, 국세청', tags:['filing','payment'], completions:{}},
+      {id:'r29', name:'연말정산 안내', months:[1], day:15, memo:'연말정산 자료제출요청 등 거래처 사전안내용, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r30', name:'사업장현황신고 안내', months:[12], day:15, memo:'면세사업자 사업장현황신고(법정기한 다음해 2/10, 소득세법 §78) 사전안내용, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r31', name:'전월 세금계산서 발급·수령 안내', months:'every', day:1, memo:'전월 공급분 세금계산서(월합계세금계산서 특례)는 다음달 10일까지 발급, 발급기한이 토요일·공휴일이면 다음 영업일까지. 부가가치세법 §34③, 같은 법 시행령 §70, 국세청. 거래처 사전안내용, 사무소 내부관리 기준', tags:['notice'], completions:{}},
+      {id:'r32', name:'사무실 매출 세금계산서 발행 확인', months:'every', day:10, memo:'당월 사무소 매출분(수임료 등) 세금계산서 발행 체크. 발급기한은 공급시기가 속하는 달의 다음달 10일(부가가치세법 §34③, 같은 법 시행령 §70). 원제우세무사사무소 자체 관리용', tags:['office'], completions:{}},
+      {id:'r33', name:'종합소득세 중간예납 안내', months:[11], day:1, memo:'종합소득세 중간예납(11/30, 고지납부 원칙, 소득세법 §65) 사전안내용, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r34', name:'전월 기장료·조정료 미수 확인 보고', months:'every', day:20, memo:'원제우세무사사무소 자체 수임료(기장료·조정료) 미수금 확인 및 보고용. 세법상 신고·납부 의무와 무관한 사무소 내부 경영관리 항목', tags:['office'], completions:{}},
+      {id:'r35', name:'전주 4대보험 입사·퇴사 처리', weekly:true, weekday:1, memo:'거래처 4대보험 취득·상실 신고 자료를 매주 월요일 처리하는 사무소 내부 업무 루틴. 법정 신고기한(사유발생일의 다음달 15일)과는 별개의 사무소 처리 체크리스트', tags:['office'], completions:{}},
+      {id:'r36', name:'일용근로소득 지급명세서 제출', months:'every', day:'last', memo:'일용근로자 지급명세서(사업소득 간이지급명세서와는 별개), 지급일이 속하는 달의 다음달 말일까지 제출. 2021.7.1.부터 분기별→매월 제출로 단축, 소득세법 §164①. 홈택스 "일용·간이지급명세서" 메뉴에서 사업소득 간이지급명세서와 함께 제출 가능', tags:['filing'], completions:{}},
     ],
     requests: [],
   };
@@ -579,8 +774,16 @@ function ruleOccurrences(rule){
   const today = todayDate();
   const start = addDays(today, -40);
   const end = addDays(today, 400);
-  const months = rule.months === 'every' ? [1,2,3,4,5,6,7,8,9,10,11,12] : rule.months;
   const occ = [];
+
+  if(rule.weekly){
+    let d = new Date(start);
+    while(d.getDay() !== rule.weekday) d = addDays(d, 1);
+    while(d <= end){ occ.push(new Date(d)); d = addDays(d, 7); }
+    return occ;
+  }
+
+  const months = rule.months === 'every' ? [1,2,3,4,5,6,7,8,9,10,11,12] : rule.months;
   let y = start.getFullYear();
   const endY = end.getFullYear();
   for(let year=y; year<=endY; year++){
@@ -595,13 +798,22 @@ function ruleOccurrences(rule){
   return occ;
 }
 
-/* 특정 연/월(1-12)에 해당 규칙의 occurrence가 있으면 날짜 반환, 없으면 null */
-function occurrenceForMonth(rule, year, month){
+/* 특정 연/월(1-12)에 해당 규칙의 occurrence 배열 반환 (매주 규칙은 여러 건일 수 있음) */
+function occurrencesInMonth(rule, year, month){
+  if(rule.weekly){
+    const occ = [];
+    const dim = lastDayOfMonth(year, month-1);
+    for(let d=1; d<=dim; d++){
+      const dt = new Date(year, month-1, d);
+      if(dt.getDay() === rule.weekday) occ.push(dt);
+    }
+    return occ;
+  }
   const months = rule.months === 'every' ? true : rule.months.includes(month);
-  if(!months) return null;
+  if(!months) return [];
   const dim = lastDayOfMonth(year, month-1);
   const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
-  return new Date(year, month-1, day);
+  return [new Date(year, month-1, day)];
 }
 
 /* ---------- 뷰 상태 (월간 / 연간) ---------- */
@@ -669,12 +881,14 @@ function ddayInfo(targetDate){
 }
 
 /* ---------- 렌더 ---------- */
-function monthsLabel(rule){
-  if(rule.months === 'every') return '매월';
-  return rule.months.join(',')+'월';
-}
-function dayLabel(rule){
-  return rule.day === 'last' ? '말일' : rule.day+'일';
+function ruleLabel(rule){
+  if(rule.weekly){
+    const wd = ['일','월','화','수','목','금','토'][rule.weekday];
+    return `매주 ${wd}요일`;
+  }
+  const m = rule.months === 'every' ? '매월' : rule.months.join(',')+'월';
+  const d = rule.day === 'last' ? '말일' : rule.day+'일';
+  return `${m} ${d}`;
 }
 
 function render(){
@@ -695,10 +909,58 @@ function render(){
   document.getElementById('periodLabel').textContent = viewMode === 'month' ? `${y}년 ${m}월` : `${y}년`;
 
   if(viewMode === 'month'){
+    document.getElementById('calendarBox').style.display = '';
+    buildCalendar(y, m);
     renderMonthList(y, m);
   } else {
+    document.getElementById('calendarBox').style.display = 'none';
     renderYearList(y);
   }
+}
+
+/* ---------- 달력(월간 개요) ---------- */
+function buildCalendar(year, month){
+  const grid = document.getElementById('calendarGrid');
+  const today = todayDate();
+  const firstWeekday = new Date(year, month-1, 1).getDay(); // 0=일
+  const daysInMonth = lastDayOfMonth(year, month-1);
+
+  let html = '';
+  for(let i=0;i<firstWeekday;i++){
+    html += `<div class="cal-cell empty"></div>`;
+  }
+  for(let d=1; d<=daysInMonth; d++){
+    const cellDate = new Date(year, month-1, d);
+    const isToday = dateKey(cellDate) === dateKey(today);
+    const dayItems = [];
+    state.recurring.filter(matchesFilter).forEach(item=>{
+      occurrencesInMonth(item, year, month).forEach(occ=>{
+        if(occ.getDate() === d) dayItems.push({item, occ});
+      });
+    });
+
+    let chips = '';
+    dayItems.forEach(({item, occ})=>{
+      const checked = !!(item.completions && item.completions[dateKey(occ)]);
+      const tag = checked ? 'done' : ((item.tags && item.tags[0]) || 'notice');
+      chips += `<div class="cal-item-chip ${tag}" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>`;
+    });
+
+    html += `
+      <div class="cal-cell has-day${isToday?' is-today':''}">
+        <div class="cal-daynum">${d}</div>
+        <div class="cal-items">${chips}</div>
+      </div>
+    `;
+  }
+  const totalCells = firstWeekday + daysInMonth;
+  const remainder = totalCells % 7;
+  if(remainder !== 0){
+    for(let i=0;i<7-remainder;i++){
+      html += `<div class="cal-cell empty"></div>`;
+    }
+  }
+  grid.innerHTML = html;
 }
 
 function computeSummaryCounts(){
@@ -716,7 +978,7 @@ function computeSummaryCounts(){
   return {overdue, soon, ok};
 }
 
-const TAG_LABEL = {notice:'안내', filing:'신고', payment:'납부'};
+const TAG_LABEL = {notice:'안내', filing:'신고', payment:'납부', office:'사무실'};
 function tagBadgesHtml(item){
   const tags = item.tags || [];
   return tags.map(t => `<span class="item-tag ${t}">${TAG_LABEL[t]||t}</span>`).join('');
@@ -730,7 +992,7 @@ function recurringRowHtml(item, occ){
     <div class="row">
       <div>
         <div class="name">${tagBadgesHtml(item)}${escapeHtml(item.name)}</div>
-        <div class="rule">${monthsLabel(item)} ${dayLabel(item)}${item.memo? ' · '+escapeHtml(item.memo):''}</div>
+        <div class="rule">${ruleLabel(item)}${item.memo? ' · '+escapeHtml(item.memo):''}</div>
       </div>
       <div class="dates">${fmtShort(occ)}</div>
       <div class="dday ${dd.cls}">${dd.label}</div>
@@ -783,27 +1045,30 @@ function requestRowHtml(r){
 /* ---------- 월간 뷰 ---------- */
 function renderMonthList(year, month){
   const recurList = document.getElementById('recurList');
-  const occItems = state.recurring
-    .filter(matchesFilter)
-    .map(item => ({item, occ: occurrenceForMonth(item, year, month)}))
-    .filter(x => x.occ)
-    .sort((a,b)=>a.occ-b.occ);
+  const occItems = [];
+  state.recurring.filter(matchesFilter).forEach(item=>{
+    occurrencesInMonth(item, year, month).forEach(occ=>{
+      occItems.push({item, occ});
+    });
+  });
+  occItems.sort((a,b)=>a.occ-b.occ);
   recurList.innerHTML = occItems.length === 0
     ? '<div class="empty">이 달에는 해당하는 정기 기한이 없습니다.</div>'
     : occItems.map(({item, occ}) => recurringRowHtml(item, occ)).join('');
 
-  const reqList = document.getElementById('reqList');
-  const active = state.requests.filter(r=>{
-    if(r.done) return false;
-    const dr = new Date(r.reply), ds = new Date(r.statutory);
-    return (dr.getFullYear()===year && dr.getMonth()+1===month) ||
-           (ds.getFullYear()===year && ds.getMonth()+1===month);
-  }).sort((a,b)=> Math.min(new Date(a.reply), new Date(a.statutory)) - Math.min(new Date(b.reply), new Date(b.statutory)));
-  reqList.innerHTML = active.length === 0
-    ? '<div class="empty">이 달에 회신·신고 기한이 있는 의뢰가 없습니다.</div>'
-    : active.map(requestRowHtml).join('');
-
+  renderRequestList();
   renderDoneList();
+}
+
+/* 의뢰 건은 to-do 리스트처럼: 완료 체크 전까지는 월/연 이동과 무관하게 항상 노출 */
+function renderRequestList(){
+  const reqList = document.getElementById('reqList');
+  const active = state.requests
+    .filter(r=>!r.done)
+    .sort((a,b)=> Math.min(new Date(a.reply), new Date(a.statutory)) - Math.min(new Date(b.reply), new Date(b.statutory)));
+  reqList.innerHTML = active.length === 0
+    ? '<div class="empty">진행 중인 의뢰가 없습니다.</div>'
+    : active.map(requestRowHtml).join('');
 }
 
 /* ---------- 연간 뷰 (월별 요약, 클릭 시 해당 월로 이동) ---------- */
@@ -811,11 +1076,13 @@ function renderYearList(year){
   const recurList = document.getElementById('recurList');
   let recurHtml = '';
   for(let m=1;m<=12;m++){
-    const items = state.recurring
-      .filter(matchesFilter)
-      .map(item => ({item, occ: occurrenceForMonth(item, year, m)}))
-      .filter(x=>x.occ)
-      .sort((a,b)=>a.occ-b.occ);
+    const items = [];
+    state.recurring.filter(matchesFilter).forEach(item=>{
+      occurrencesInMonth(item, year, m).forEach(occ=>{
+        items.push({item, occ});
+      });
+    });
+    items.sort((a,b)=>a.occ-b.occ);
     if(items.length === 0) continue;
     recurHtml += `<div class="month-group-label" onclick="jumpToMonth(${year},${m})" style="cursor:pointer;">${year}년 ${m}월 ▸</div>`;
     items.forEach(({item, occ})=>{
@@ -825,7 +1092,7 @@ function renderYearList(year){
         <div class="row" style="grid-template-columns:1fr auto auto 42px;" onclick="jumpToMonth(${year},${m})" title="클릭하면 ${m}월로 이동">
           <div>
             <div class="name">${tagBadgesHtml(item)}${escapeHtml(item.name)}</div>
-            <div class="rule">${monthsLabel(item)} ${dayLabel(item)}</div>
+            <div class="rule">${ruleLabel(item)}</div>
           </div>
           <div class="dates">${fmtShort(occ)}</div>
           <div class="dday ${dd.cls}">${dd.label}</div>
@@ -836,35 +1103,7 @@ function renderYearList(year){
   }
   recurList.innerHTML = recurHtml || '<div class="empty">등록된 정기 기한이 없습니다.</div>';
 
-  const reqList = document.getElementById('reqList');
-  let reqHtml = '';
-  for(let m=1;m<=12;m++){
-    const events = [];
-    state.requests.filter(r=>!r.done).forEach(r=>{
-      const dr = new Date(r.reply), ds = new Date(r.statutory);
-      if(dr.getFullYear()===year && dr.getMonth()+1===m) events.push({r, date:dr, tag:'회신'});
-      if(ds.getFullYear()===year && ds.getMonth()+1===m) events.push({r, date:ds, tag:'신고'});
-    });
-    events.sort((a,b)=>a.date-b.date);
-    if(events.length === 0) continue;
-    reqHtml += `<div class="month-group-label" onclick="jumpToMonth(${year},${m})" style="cursor:pointer;">${year}년 ${m}월 ▸</div>`;
-    events.forEach(({r, date, tag})=>{
-      const dd = ddayInfo(date);
-      reqHtml += `
-        <div class="row" style="grid-template-columns:1fr auto auto 42px;" onclick="jumpToMonth(${year},${m})" title="클릭하면 ${m}월로 이동">
-          <div>
-            <div class="name">${escapeHtml(r.client)}</div>
-            <div class="rule">${escapeHtml(r.task)} · ${tag}</div>
-          </div>
-          <div class="dates">${fmtShort(date)}</div>
-          <div class="dday ${dd.cls}">${dd.label}</div>
-          <div></div>
-        </div>
-      `;
-    });
-  }
-  reqList.innerHTML = reqHtml || '<div class="empty">등록된 의뢰가 없습니다.</div>';
-
+  renderRequestList();
   renderDoneList();
 }
 
@@ -916,6 +1155,11 @@ function onEveryToggle(){
     if(every) cb.checked = false;
   });
 }
+function onRepeatTypeToggle(){
+  const weekly = document.getElementById('rRepeatWeekly').checked;
+  document.getElementById('rMonthlyFields').style.display = weekly ? 'none' : 'flex';
+  document.getElementById('rWeeklyFields').style.display = weekly ? 'block' : 'none';
+}
 
 /* ---------- 액션 ---------- */
 function togglePanel(id){
@@ -925,31 +1169,39 @@ function togglePanel(id){
 function addRecurring(){
   const name = document.getElementById('rName').value.trim();
   if(!name){ toast('업무명을 입력해 주세요.'); return; }
-  const every = document.getElementById('rMonthEvery').checked;
-  let months = 'every';
-  if(!every){
-    months = Array.from(document.querySelectorAll('.rMonthBox:checked')).map(cb=>parseInt(cb.value));
-    if(months.length===0){ toast('해당 월을 선택해 주세요.'); return; }
-  }
-  const isLast = document.getElementById('rLastDay').checked;
-  const day = isLast ? 'last' : Math.max(1, Math.min(31, parseInt(document.getElementById('rDay').value)||1));
+  const isWeekly = document.getElementById('rRepeatWeekly').checked;
   const memo = document.getElementById('rMemo').value.trim();
   const tags = [];
   if(document.getElementById('rTagNotice').checked) tags.push('notice');
   if(document.getElementById('rTagFiling').checked) tags.push('filing');
   if(document.getElementById('rTagPayment').checked) tags.push('payment');
-  if(tags.length===0){ toast('구분(안내/신고/납부)을 하나 이상 선택해 주세요.'); return; }
+  if(document.getElementById('rTagOffice').checked) tags.push('office');
+  if(tags.length===0){ toast('구분(안내/신고/납부/사무실)을 하나 이상 선택해 주세요.'); return; }
 
-  state.recurring.push({
-    id: 'r'+Date.now(),
-    name, months, day, memo, tags, completions:{}
-  });
+  let newItem;
+  if(isWeekly){
+    const weekday = parseInt(document.getElementById('rWeekday').value);
+    newItem = { id:'r'+Date.now(), name, weekly:true, weekday, memo, tags, completions:{} };
+  } else {
+    const every = document.getElementById('rMonthEvery').checked;
+    let months = 'every';
+    if(!every){
+      months = Array.from(document.querySelectorAll('.rMonthBox:checked')).map(cb=>parseInt(cb.value));
+      if(months.length===0){ toast('해당 월을 선택해 주세요.'); return; }
+    }
+    const isLast = document.getElementById('rLastDay').checked;
+    const day = isLast ? 'last' : Math.max(1, Math.min(31, parseInt(document.getElementById('rDay').value)||1));
+    newItem = { id:'r'+Date.now(), name, months, day, memo, tags, completions:{} };
+  }
+
+  state.recurring.push(newItem);
   saveState();
   document.getElementById('rName').value='';
   document.getElementById('rMemo').value='';
   document.getElementById('rTagNotice').checked=false;
   document.getElementById('rTagFiling').checked=true;
   document.getElementById('rTagPayment').checked=false;
+  document.getElementById('rTagOffice').checked=false;
   togglePanel('panelRecur');
   render();
   toast('정기 기한이 등록되었습니다.');
@@ -1001,6 +1253,7 @@ function addRequest(){
     done:false
   });
   saveState();
+  cloudSaveRequests();
   document.getElementById('qClient').value='';
   document.getElementById('qTask').value='';
   document.getElementById('qDate').value='';
@@ -1014,6 +1267,7 @@ function deleteRequest(id){
   if(!confirm('삭제하시겠습니까?')) return;
   state.requests = state.requests.filter(r=>r.id!==id);
   saveState();
+  cloudSaveRequests();
   render();
 }
 
@@ -1023,6 +1277,7 @@ function completeRequest(id, checkbox){
   r.done = true;
   r.doneDate = dateKey(todayDate());
   saveState();
+  cloudSaveRequests();
   const stamp = document.getElementById('stamp-req-'+id);
   stamp.classList.add('play');
   setTimeout(()=>{ render(); }, 480);
@@ -1104,6 +1359,7 @@ function importData(evt){
       if(!data.recurring || !data.requests) throw new Error('형식 오류');
       state = data;
       saveState();
+      cloudSaveRequests();
       render();
       toast('불러오기가 완료되었습니다.');
     }catch(err){
@@ -1124,6 +1380,12 @@ function toast(msg){
 /* ---------- 초기화 ---------- */
 buildMonthPicker();
 render();
+if(cloudEnabled()){
+  document.getElementById('syncBtn').style.display = '';
+  document.getElementById('pwBtn').style.display = '';
+  document.getElementById('cloudStatusNote').textContent = ' · 의뢰 건은 구글 시트로 사무실 공용 동기화됩니다';
+}
+cloudLoadRequests();
 </script>
 </body>
 </html>
