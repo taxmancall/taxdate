@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>기한관리대장 · taxmancall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Roboto+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --ink-soft:#3C4A66;
+    --paper:#F3F1E9;
+    --paper-raise:#FBFAF6;
+    --line:#CBC6B4;
+    --line-soft:#DEDACB;
+    --muted:#726C5C;
+    --stamp:#B23A2F;
+    --stamp-bright:#C23B22;
+    --seal-green:#3F6B5C;
+    --amber:#B9791C;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);}
+  body{
+    font-family:"Pretendard","Noto Sans KR",sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    background:
+      linear-gradient(var(--paper),var(--paper));
+  }
+  .mono{font-family:"Roboto Mono",monospace;}
+  .serif{font-family:"Noto Serif KR",serif;}
+
+  .sheet{
+    max-width:920px;
+    margin:0 auto;
+    padding:28px 22px 80px;
+  }
+
+  /* header : 관공서 서식철 느낌 */
+  .letterhead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:3px double var(--ink);
+    padding-bottom:14px;
+    margin-bottom:6px;
+  }
+  .letterhead .brand{
+    font-family:"Noto Serif KR",serif;
+    font-weight:900;
+    font-size:22px;
+    letter-spacing:0.02em;
+  }
+  .letterhead .brand span{
+    color:var(--stamp);
+  }
+  .letterhead .doc-tag{
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.12em;
+    margin-top:4px;
+  }
+  .letterhead .today{
+    text-align:right;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .letterhead .today .d{
+    font-size:19px;
+    font-weight:700;
+  }
+
+  /* summary strip */
+  .summary{
+    display:flex;
+    gap:0;
+    border:1px solid var(--line);
+    background:var(--paper-raise);
+    margin:18px 0 30px;
+  }
+  .summary .cell{
+    flex:1;
+    padding:12px 16px;
+    border-right:1px solid var(--line-soft);
+    text-align:center;
+  }
+  .summary .cell:last-child{border-right:none;}
+  .summary .num{
+    font-family:"Roboto Mono",monospace;
+    font-size:24px;
+    font-weight:700;
+    line-height:1;
+  }
+  .summary .label{
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+    letter-spacing:0.04em;
+  }
+  .summary .overdue .num{color:var(--stamp);}
+  .summary .soon .num{color:var(--amber);}
+  .summary .ok .num{color:var(--seal-green);}
+
+  /* section */
+  /* view toolbar */
+  .view-toolbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:22px;
+  }
+  .vt-nav{display:flex;align-items:center;gap:10px;}
+  .vt-label{
+    font-family:"Noto Serif KR",serif;
+    font-weight:700;font-size:16px;
+    min-width:110px;text-align:center;
+  }
+  .vt-btn{
+    background:none;border:1px solid var(--line);color:var(--ink-soft);
+    font-family:inherit;font-size:12px;padding:5px 10px;cursor:pointer;
+    border-radius:var(--radius);
+  }
+  .vt-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .vt-mode{border-color:var(--ink);color:var(--ink);font-weight:600;}
+  .month-group-label{
+    font-family:"Roboto Mono",monospace;font-size:11px;color:var(--muted);
+    padding:10px 4px 4px;border-top:1px dashed var(--line-soft);
+  }
+  .month-group-label:first-child{border-top:none;}
+
+  section.block{margin-bottom:36px;}
+  .block-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--ink);
+    padding-bottom:8px;
+    margin-bottom:2px;
+  }
+  .block-head h2{
+    font-family:"Noto Serif KR",serif;
+    font-size:16px;
+    font-weight:700;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .block-head h2::before{
+    content:"";
+    display:inline-block;
+    width:5px;height:16px;
+    background:var(--stamp);
+  }
+  .btn-add{
+    font-size:12px;
+    background:none;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    padding:5px 10px;
+    cursor:pointer;
+    font-family:inherit;
+    border-radius:var(--radius);
+  }
+  .btn-add:hover{background:var(--ink);color:var(--paper-raise);}
+
+  .tag-filter{display:flex;gap:6px;margin:10px 0 4px;}
+  .tag-chip{
+    font-family:inherit;font-size:11px;padding:4px 10px;
+    border:1px solid var(--line);background:none;color:var(--muted);
+    cursor:pointer;border-radius:12px;
+  }
+  .tag-chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .tag-chip.tag-notice.active{background:var(--amber);border-color:var(--amber);}
+  .tag-chip.tag-filing.active{background:var(--ink);border-color:var(--ink);}
+  .tag-chip.tag-payment.active{background:var(--stamp);border-color:var(--stamp);}
+
+  .item-tag{
+    display:inline-block;font-family:"Roboto Mono",monospace;
+    font-size:9.5px;font-weight:700;padding:1px 5px;margin-right:4px;
+    border-radius:2px;letter-spacing:0.02em;vertical-align:middle;
+  }
+  .item-tag.notice{background:#F4E3C6;color:var(--amber);}
+  .item-tag.filing{background:#DCE1EA;color:var(--ink);}
+  .item-tag.payment{background:#F1D9D5;color:var(--stamp);}
+
+  .row{
+    display:grid;
+    grid-template-columns:1fr auto auto auto 42px;
+    gap:10px;
+    align-items:center;
+    padding:11px 4px;
+    border-bottom:1px solid var(--line-soft);
+    font-size:13.5px;
+  }
+  .row:hover{background:rgba(0,0,0,0.02);}
+  .row .name{font-weight:600;}
+  .row .rule{color:var(--muted);font-size:12px;}
+  .row .dates{
+    font-family:"Roboto Mono",monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:right;
+    white-space:nowrap;
+  }
+  .dday{
+    font-family:"Roboto Mono",monospace;
+    font-weight:700;
+    font-size:13px;
+    padding:3px 9px;
+    border-radius:12px;
+    text-align:center;
+    min-width:58px;
+    white-space:nowrap;
+  }
+  .dday.overdue{background:var(--stamp);color:#fff;}
+  .dday.today{background:var(--stamp-bright);color:#fff;}
+  .dday.soon{background:#F4E3C6;color:var(--amber);border:1px solid var(--amber);}
+  .dday.normal{background:#E9E7DC;color:var(--ink-soft);}
+  .dday.done{background:var(--seal-green);color:#fff;}
+
+  .check-wrap{position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;}
+  .check-wrap input{
+    width:22px;height:22px;cursor:pointer;accent-color:var(--seal-green);
+  }
+
+  .stamp{
+    position:absolute;
+    pointer-events:none;
+    width:52px;height:52px;
+    border:3px solid var(--stamp);
+    border-radius:50%;
+    color:var(--stamp);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Noto Serif KR",serif;
+    font-weight:900;
+    font-size:13px;
+    transform:rotate(-11deg) scale(1.8);
+    opacity:0;
+    top:-7px;left:-7px;
+    background:radial-gradient(circle, rgba(178,58,47,0.06), transparent 70%);
+    mix-blend-mode:multiply;
+  }
+  @keyframes stampIn{
+    0%{opacity:0;transform:rotate(-11deg) scale(2.4);}
+    55%{opacity:1;transform:rotate(-11deg) scale(0.85);}
+    75%{transform:rotate(-11deg) scale(1.08);}
+    100%{opacity:1;transform:rotate(-11deg) scale(1);}
+  }
+  .stamp.play{animation:stampIn 0.45s ease-out forwards;}
+
+  .empty{
+    color:var(--muted);
+    font-size:13px;
+    padding:18px 4px;
+    text-align:center;
+    border:1px dashed var(--line);
+  }
+
+  .memo{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .gcal-links{margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;}
+  .gcal-link{
+    background:none;border:none;padding:0;
+    font-family:inherit;font-size:11px;
+    color:var(--seal-green);cursor:pointer;
+    text-decoration:underline;
+  }
+  .gcal-link:hover{color:var(--ink);}
+
+  .req-row{
+    display:flex;align-items:flex-start;gap:14px;
+    padding:11px 4px;border-bottom:1px solid var(--line-soft);
+  }
+  .req-row:hover{background:rgba(0,0,0,0.02);}
+  .req-main{flex:1;min-width:0;}
+  .req-dates{
+    display:flex;flex-direction:column;gap:5px;
+    min-width:150px;padding-top:2px;
+  }
+  .req-date-line{display:flex;align-items:center;gap:7px;}
+  .req-date-label{
+    font-size:10px;color:var(--muted);width:28px;flex-shrink:0;
+    font-family:"Roboto Mono",monospace;
+  }
+  .req-date-line .dates{font-size:11px;min-width:44px;}
+  .req-date-line .dday{min-width:50px;font-size:11px;padding:2px 7px;}
+
+  .del{
+    background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;
+    line-height:1;padding:4px;
+  }
+  .del:hover{color:var(--stamp);}
+
+  /* form panel */
+  .panel{
+    display:none;
+    background:var(--paper-raise);
+    border:1px solid var(--line);
+    padding:16px;
+    margin:10px 0 18px;
+  }
+  .panel.open{display:block;}
+  .panel .fields{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+  .panel label{
+    font-size:11px;color:var(--muted);display:block;margin-bottom:4px;
+  }
+  .panel input[type=text], .panel input[type=date], .panel input[type=number]{
+    font-family:inherit;
+    font-size:13px;
+    padding:7px 8px;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:var(--radius);
+  }
+  .panel .months{
+    display:flex;flex-wrap:wrap;gap:4px;max-width:280px;
+  }
+  .panel .months label{
+    display:inline-flex;align-items:center;gap:3px;
+    border:1px solid var(--line);padding:3px 6px;font-size:11px;
+    cursor:pointer;color:var(--ink-soft);background:#fff;
+  }
+  .panel .months input{margin:0;}
+  .panel .day-opts{display:flex;gap:8px;align-items:center;}
+  .panel-actions{display:flex;gap:8px;}
+  .btn-primary{
+    background:var(--ink);color:#fff;border:none;padding:8px 16px;
+    font-size:12px;cursor:pointer;font-family:inherit;border-radius:var(--radius);
+  }
+  .btn-ghost{
+    background:none;border:1px solid var(--line);padding:8px 16px;
+    font-size:12px;cursor:pointer;font-family:inherit;color:var(--muted);border-radius:var(--radius);
+  }
+
+  .done-toggle{
+    font-size:11px;color:var(--muted);text-decoration:underline;cursor:pointer;
+    background:none;border:none;font-family:inherit;padding:0;margin-top:6px;
+  }
+  .done-list{opacity:0.55;}
+  .done-list .row .name{text-decoration:line-through;}
+
+  footer.util{
+    display:flex;justify-content:space-between;align-items:center;
+    border-top:1px solid var(--line);padding-top:14px;margin-top:10px;
+    font-size:11px;color:var(--muted);
+  }
+  footer.util button{
+    background:none;border:1px solid var(--line);color:var(--muted);
+    padding:5px 10px;cursor:pointer;font-family:inherit;font-size:11px;border-radius:var(--radius);
+    margin-left:6px;
+  }
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;font-size:12px;
+    border-radius:var(--radius);opacity:0;transition:opacity 0.3s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  @media(max-width:640px){
+    .row{grid-template-columns:1fr auto 42px;}
+    .row .rule{display:none;}
+    .req-row{flex-wrap:wrap;}
+    .req-row .rule{display:none;}
+    .req-dates{min-width:0;}
+    .letterhead{flex-direction:column;align-items:flex-start;gap:8px;}
+    .letterhead .today{text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="letterhead">
+    <div>
+      <div class="brand">taxmancall <span>·</span> 기한관리대장</div>
+      <div class="doc-tag">DEADLINE LEDGER — 원제우세무사사무소</div>
+    </div>
+    <div class="today">
+      <div class="d mono" id="todayDate">-</div>
+      <div id="todayWeekday">-</div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="cell overdue"><div class="num mono" id="cntOverdue">0</div><div class="label">기한초과</div></div>
+    <div class="cell soon"><div class="num mono" id="cntSoon">0</div><div class="label">3일 이내</div></div>
+    <div class="cell ok"><div class="num mono" id="cntOk">0</div><div class="label">진행중</div></div>
+  </div>
+
+  <div class="view-toolbar">
+    <div class="vt-nav">
+      <button class="vt-btn" onclick="stepPeriod(-1)">◀</button>
+      <span class="vt-label" id="periodLabel">-</span>
+      <button class="vt-btn" onclick="stepPeriod(1)">▶</button>
+      <button class="vt-btn vt-today" onclick="goToday()">오늘</button>
+    </div>
+    <button class="vt-btn vt-mode" id="modeToggleBtn" onclick="toggleViewMode()">연간보기</button>
+  </div>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>정기 신고·업무 기한</h2>
+      <button class="btn-add" onclick="togglePanel('panelRecur')">+ 항목 추가</button>
+    </div>
+    <div class="tag-filter" id="tagFilter">
+      <button class="tag-chip active" data-tag="all" onclick="setTagFilter('all')">전체</button>
+      <button class="tag-chip tag-notice" data-tag="notice" onclick="setTagFilter('notice')">안내</button>
+      <button class="tag-chip tag-filing" data-tag="filing" onclick="setTagFilter('filing')">신고</button>
+      <button class="tag-chip tag-payment" data-tag="payment" onclick="setTagFilter('payment')">납부</button>
+    </div>
+    <div class="panel" id="panelRecur">
+      <div class="fields">
+        <div>
+          <label>업무명</label>
+          <input type="text" id="rName" placeholder="예: 원천세 신고·납부">
+        </div>
+        <div>
+          <label>구분</label>
+          <div class="day-opts">
+            <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagNotice"> 안내</label>
+            <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagFiling" checked> 신고</label>
+            <label style="border:1px solid var(--line);padding:5px 8px;font-size:12px;cursor:pointer;"><input type="checkbox" id="rTagPayment"> 납부</label>
+          </div>
+        </div>
+        <div>
+          <label>해당 월</label>
+          <div class="months" id="rMonths"></div>
+        </div>
+        <div>
+          <label>일자</label>
+          <div class="day-opts">
+            <input type="number" id="rDay" min="1" max="31" style="width:60px" value="10">
+            <label style="border:none;padding:0;font-size:12px;"><input type="checkbox" id="rLastDay"> 말일</label>
+          </div>
+        </div>
+        <div style="flex:1;min-width:160px;">
+          <label>메모</label>
+          <input type="text" id="rMemo" placeholder="선택 입력" style="width:100%;">
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn-primary" onclick="addRecurring()">등록</button>
+        <button class="btn-ghost" onclick="togglePanel('panelRecur')">취소</button>
+      </div>
+    </div>
+    <div id="recurList"></div>
+    <div class="memo" style="margin-top:8px;">
+      ※ 기본 제공 항목은 국세청 국세신고안내(nts.go.kr), 국민건강보험법 시행령, 관련 공단 안내를 바탕으로 정리한 예시입니다. 지방소득세·4대보험·일용직 근로내용확인신고·국민연금 소득총액신고·건강보험 보수총액 통보는 각각 위택스, 4대사회보험정보연계센터, 근로복지공단, 국민연금공단, 국민건강보험공단 소관으로 국세청과 별개 기관입니다. 특히 건강보험 보수총액 통보(3/10)와 국민연금 소득총액신고(5/31)는 근로소득 간이지급명세서를 기한 내 제출한 경우 원칙적으로 생략되지만, 개인사업장 대표자·과세자료와 30% 이상 차이·휴복직자 등은 여전히 신고 대상이니 거래처별로 반드시 확인하세요. "○차 안내" 항목(부가세 신고·납부, 종합소득세, 성실신고확인)은 법정기한이 아니라 거래처 자료요청·사전고지를 위한 사무소 내부관리용 체크포인트이니 실제 법정기한과 혼동하지 마세요. "개인사업자 신용카드·계좌 등록 안내"도 매월 반복되는 내부 체크포인트로, 사업용신용카드 자체는 법정 등록의무가 아니지만(등록 시 매입세액공제 자료 조회 편의), 복식부기의무자의 사업용계좌 신고는 소득세법상 의무이며 미신고·미사용 시 가산세가 부과되니 대상 거래처는 별도로 확인이 필요합니다. "양도소득세·상속세·증여세 신고 대상 확인"(매월 말일)도 법정기한 자체가 아니라, 이 3개 세목의 신고기한이 모두 "해당 월의 말일부터 기산"되는 구조(양도 2개월·상속 6개월·증여 3개월)라 매월 말일에 그 달 발생 건을 훑어 기한을 계산해두기 위한 내부 체크포인트입니다. 실제 건별 법정신고일이 확정되면 "의뢰 건별 처리기한"에 개별 등록해서 관리하세요. 사업장 유형(개인·법인)·과세기간·직전 과세기간 실적 등에 따라 실제 대상 여부와 기한이 달라질 수 있으니 홈택스·해당 기관 공지로 재확인 후 사용하세요.
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>의뢰 건별 처리기한</h2>
+      <button class="btn-add" onclick="togglePanel('panelReq')">+ 의뢰 추가</button>
+    </div>
+    <div class="panel" id="panelReq">
+      <div class="fields">
+        <div>
+          <label>거래처명</label>
+          <input type="text" id="qClient" placeholder="예: 용인 흥덕 경남아너스빌">
+        </div>
+        <div>
+          <label>의뢰 내용</label>
+          <input type="text" id="qTask" placeholder="예: 분양권 양도세 검토">
+        </div>
+        <div>
+          <label>의뢰일</label>
+          <input type="date" id="qDate">
+        </div>
+        <div>
+          <label>법정신고일</label>
+          <input type="date" id="qStatutory">
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn-primary" onclick="addRequest()">등록</button>
+        <button class="btn-ghost" onclick="togglePanel('panelReq')">취소</button>
+      </div>
+    </div>
+    <div id="reqList"></div>
+    <div class="memo">※ 회신일 = 의뢰일 + 5영업일(토·일요일 제외 자동계산). 법정신고일은 해당 건의 실제 세법상 신고·납부기한을 직접 입력하세요(홈택스·국세청 기준으로 확인).</div>
+    <button class="done-toggle" id="toggleDoneBtn" onclick="toggleDoneView()">완료된 의뢰 보기</button>
+    <div id="reqDoneList" class="done-list" style="display:none;"></div>
+  </section>
+
+  <footer class="util">
+    <span>브라우저(이 PC)에 저장됩니다 · 의뢰 건은 각 항목의 🗓 링크로 구글 캘린더에 등록하세요</span>
+    <span>
+      <button onclick="requestNotifyPermission()">알림 켜기</button>
+      <button onclick="exportData()">내보내기</button>
+      <button onclick="document.getElementById('importFile').click()">불러오기</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+    </span>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 상태 ---------- */
+const STORAGE_KEY = 'taxmancall_deadline_v1';
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {
+    recurring: [
+      {id:'r1', name:'원천세 신고·납부', months:'every', day:10, memo:'홈택스 전자신고', tags:['filing','payment'], completions:{}},
+      {id:'r2', name:'지방소득세(특별징수분) 납부', months:'every', day:10, memo:'위택스, 원천세와 동일 기한', tags:['filing','payment'], completions:{}},
+      {id:'r3', name:'4대보험 취득·상실 신고', months:'every', day:15, memo:'4대사회보험정보연계센터', tags:['filing'], completions:{}},
+      {id:'r4', name:'일용직 근로내용확인신고', months:'every', day:15, memo:'고용·산재보험, 근로복지공단(EDI)', tags:['filing'], completions:{}},
+      {id:'r5', name:'간이지급명세서(사업소득) 제출', months:'every', day:'last', memo:'지급월의 다음달 말일까지, 국세청', tags:['filing'], completions:{}},
+      {id:'r6', name:'부가가치세 신고(예정·확정)', months:[1,4,7,10], day:25, memo:'법인 일반과세자 기준, 국세청', tags:['filing','payment'], completions:{}},
+      {id:'r7', name:'부가가치세 예정고지(중간예납) 납부', months:[4,10], day:25, memo:'개인·소규모법인, 예정신고 의무 없음(고지납부)', tags:['payment'], completions:{}},
+      {id:'r8', name:'법인세 신고·납부', months:[3], day:31, memo:'12월 결산법인 기준, 국세청', tags:['filing','payment'], completions:{}},
+      {id:'r9', name:'법인세 중간예납', months:[8], day:31, memo:'12월 결산법인 기준, 국세청(신고 또는 고지납부)', tags:['filing','payment'], completions:{}},
+      {id:'r10', name:'종합소득세 신고·납부', months:[5], day:31, memo:'국세청, 토·일요일이면 다음 평일로 연장될 수 있음', tags:['filing','payment'], completions:{}},
+      {id:'r11', name:'성실신고확인대상자 종합소득세 신고·납부', months:[6], day:30, memo:'성실신고확인서 첨부, 국세청', tags:['filing','payment'], completions:{}},
+      {id:'r12', name:'종합소득세 중간예납', months:[11], day:30, memo:'고지납부 원칙(추계액 신고 시 신고납부 가능), 국세청', tags:['payment'], completions:{}},
+      {id:'r13', name:'국민연금 소득총액 신고', months:[5], day:31, memo:'성실신고확인대상자는 6/30, 근로소득 지급명세서 제출 시 원칙적 생략 가능(국민연금공단)', tags:['filing'], completions:{}},
+      {id:'r14', name:'건강보험 보수총액 통보', months:[3], day:10, memo:'국민건강보험법 시행령 §35, 근로소득 간이지급명세서 제출 시 통보 간주(2025.1.1.~, 국민건강보험공단)', tags:['filing'], completions:{}},
+      {id:'r15', name:'부가가치세 신고 안내', months:[1,4,7,10], day:1, memo:'거래처 자료요청·사전안내용, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r16', name:'부가가치세 납부 안내 1차', months:[1,4,7,10], day:20, memo:'납부기한(25일) 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r17', name:'종합소득세 신고 안내 1차', months:[3], day:15, memo:'5/31 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r18', name:'종합소득세 신고 안내 2차', months:[4], day:15, memo:'5/31 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r19', name:'성실신고확인 안내 1차', months:[3], day:15, memo:'6/30 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r20', name:'성실신고확인 안내 2차', months:[4], day:15, memo:'6/30 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r21', name:'성실신고확인 안내 3차', months:[5], day:15, memo:'6/30 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
+      {id:'r22', name:'개인사업자 신용카드·계좌 등록 안내', months:'every', day:15, memo:'홈택스 사업용신용카드는 등록월 다음달 15일경 등록완료 확인 가능(국세청). 복식부기의무자는 사업용계좌 신고 의무(미신고 시 가산세, 국세청)', tags:['notice'], completions:{}},
+      {id:'r23', name:'양도소득세 예정신고 대상 확인', months:'every', day:'last', memo:'예정신고기한 기산일: 양도일이 속하는 달의 말일부터 2개월(부동산 등)/양도일이 속하는 반기의 말일부터 2개월(주식), 소득세법 §105·106, 국세청', tags:['notice'], completions:{}},
+      {id:'r24', name:'상속세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 상속개시일이 속하는 달의 말일부터 6개월, 상속세및증여세법 §67①, 국세청', tags:['notice'], completions:{}},
+      {id:'r25', name:'증여세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 증여일이 속하는 달의 말일부터 3개월, 상속세및증여세법 §68①, 국세청', tags:['notice'], completions:{}},
+    ],
+    requests: [],
+  };
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ---------- 날짜 유틸 ---------- */
+function todayDate(){
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  return d;
+}
+function fmt(d){
+  return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');
+}
+function fmtShort(d){
+  return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
+}
+function dateKey(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function lastDayOfMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function addBusinessDays(start, n){
+  let d = new Date(start);
+  let count = 0;
+  while(count < n){
+    d = addDays(d,1);
+    const wd = d.getDay();
+    if(wd!==0 && wd!==6) count++;
+  }
+  return d;
+}
+
+/* 규칙에 맞는 occurrence 목록 생성 (윈도우: today-40일 ~ today+400일) */
+function ruleOccurrences(rule){
+  const today = todayDate();
+  const start = addDays(today, -40);
+  const end = addDays(today, 400);
+  const months = rule.months === 'every' ? [1,2,3,4,5,6,7,8,9,10,11,12] : rule.months;
+  const occ = [];
+  let y = start.getFullYear();
+  const endY = end.getFullYear();
+  for(let year=y; year<=endY; year++){
+    for(const m of months){
+      const dim = lastDayOfMonth(year, m-1);
+      const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
+      const dt = new Date(year, m-1, day);
+      if(dt >= start && dt <= end) occ.push(dt);
+    }
+  }
+  occ.sort((a,b)=>a-b);
+  return occ;
+}
+
+/* 특정 연/월(1-12)에 해당 규칙의 occurrence가 있으면 날짜 반환, 없으면 null */
+function occurrenceForMonth(rule, year, month){
+  const months = rule.months === 'every' ? true : rule.months.includes(month);
+  if(!months) return null;
+  const dim = lastDayOfMonth(year, month-1);
+  const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
+  return new Date(year, month-1, day);
+}
+
+/* ---------- 뷰 상태 (월간 / 연간) ---------- */
+let viewMode = 'month'; // 'month' | 'year'
+let viewDate = todayDate(); // 기준: 이 날짜의 연/월을 사용
+let recurFilter = 'all'; // 'all' | 'notice' | 'filing' | 'payment'
+
+function setTagFilter(tag){
+  recurFilter = tag;
+  document.querySelectorAll('#tagFilter .tag-chip').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.tag === tag);
+  });
+  render();
+}
+function matchesFilter(item){
+  if(recurFilter === 'all') return true;
+  return (item.tags||[]).includes(recurFilter);
+}
+
+function stepPeriod(dir){
+  const d = new Date(viewDate);
+  if(viewMode === 'month'){
+    d.setMonth(d.getMonth() + dir);
+  } else {
+    d.setFullYear(d.getFullYear() + dir);
+  }
+  viewDate = d;
+  render();
+}
+function goToday(){
+  viewDate = todayDate();
+  render();
+}
+function toggleViewMode(){
+  viewMode = (viewMode === 'month') ? 'year' : 'month';
+  document.getElementById('modeToggleBtn').textContent = (viewMode === 'month') ? '연간보기' : '월간보기';
+  render();
+}
+function jumpToMonth(year, month){
+  viewDate = new Date(year, month-1, 1);
+  viewMode = 'month';
+  document.getElementById('modeToggleBtn').textContent = '연간보기';
+  render();
+}
+
+/* 완료되지 않은 가장 이른 occurrence 반환 (과거=기한초과 포함) — 요약 카운트용 */
+function currentOccurrence(item){
+  const occs = ruleOccurrences(item);
+  const completions = item.completions || {};
+  for(const o of occs){
+    if(!completions[dateKey(o)]) return o;
+  }
+  return occs[occs.length-1];
+}
+
+function ddayInfo(targetDate){
+  const today = todayDate();
+  const diff = Math.round((targetDate - today) / 86400000);
+  let cls = 'normal';
+  if(diff < 0) cls = 'overdue';
+  else if(diff === 0) cls = 'today';
+  else if(diff <= 3) cls = 'soon';
+  const label = diff === 0 ? 'D-DAY' : (diff > 0 ? 'D-'+diff : 'D+'+Math.abs(diff));
+  return {diff, cls, label};
+}
+
+/* ---------- 렌더 ---------- */
+function monthsLabel(rule){
+  if(rule.months === 'every') return '매월';
+  return rule.months.join(',')+'월';
+}
+function dayLabel(rule){
+  return rule.day === 'last' ? '말일' : rule.day+'일';
+}
+
+function render(){
+  const today = todayDate();
+  document.getElementById('todayDate').textContent = fmt(today);
+  const wd = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][today.getDay()];
+  document.getElementById('todayWeekday').textContent = wd;
+
+  /* 요약 카운트는 보고 있는 월/연도와 무관하게 항상 전체 기준(오늘 기준) */
+  const counts = computeSummaryCounts();
+  document.getElementById('cntOverdue').textContent = counts.overdue;
+  document.getElementById('cntSoon').textContent = counts.soon;
+  document.getElementById('cntOk').textContent = counts.ok;
+  checkNotify(counts.overdue, counts.soon);
+
+  /* 기간 라벨 */
+  const y = viewDate.getFullYear(), m = viewDate.getMonth()+1;
+  document.getElementById('periodLabel').textContent = viewMode === 'month' ? `${y}년 ${m}월` : `${y}년`;
+
+  if(viewMode === 'month'){
+    renderMonthList(y, m);
+  } else {
+    renderYearList(y);
+  }
+}
+
+function computeSummaryCounts(){
+  let overdue=0, soon=0, ok=0;
+  state.recurring.forEach(item=>{
+    const dd = ddayInfo(currentOccurrence(item));
+    if(dd.cls==='overdue') overdue++; else if(dd.cls==='today'||dd.cls==='soon') soon++; else ok++;
+  });
+  state.requests.filter(r=>!r.done).forEach(r=>{
+    const ddReply = ddayInfo(new Date(r.reply));
+    const ddStat = ddayInfo(new Date(r.statutory));
+    const dd = ddReply.diff <= ddStat.diff ? ddReply : ddStat; // 더 급한 쪽 기준
+    if(dd.cls==='overdue') overdue++; else if(dd.cls==='today'||dd.cls==='soon') soon++; else ok++;
+  });
+  return {overdue, soon, ok};
+}
+
+const TAG_LABEL = {notice:'안내', filing:'신고', payment:'납부'};
+function tagBadgesHtml(item){
+  const tags = item.tags || [];
+  return tags.map(t => `<span class="item-tag ${t}">${TAG_LABEL[t]||t}</span>`).join('');
+}
+
+function recurringRowHtml(item, occ){
+  const checked = !!(item.completions && item.completions[dateKey(occ)]);
+  const dd = checked ? {cls:'done', label:'완료'} : ddayInfo(occ);
+  const stampSafeId = item.id + '-' + dateKey(occ).replace(/-/g,'');
+  return `
+    <div class="row">
+      <div>
+        <div class="name">${tagBadgesHtml(item)}${escapeHtml(item.name)}</div>
+        <div class="rule">${monthsLabel(item)} ${dayLabel(item)}${item.memo? ' · '+escapeHtml(item.memo):''}</div>
+      </div>
+      <div class="dates">${fmtShort(occ)}</div>
+      <div class="dday ${dd.cls}">${dd.label}</div>
+      <div class="check-wrap">
+        <input type="checkbox" ${checked?'checked':''} onchange="completeRecurring('${item.id}', '${dateKey(occ)}', this)">
+        <div class="stamp" id="stamp-${stampSafeId}">완료</div>
+      </div>
+      <button class="del" title="삭제" onclick="deleteRecurring('${item.id}')">×</button>
+    </div>
+  `;
+}
+
+function requestRowHtml(r){
+  const reply = new Date(r.reply);
+  const statutory = new Date(r.statutory);
+  const ddReply = ddayInfo(reply);
+  const ddStat = ddayInfo(statutory);
+  return `
+    <div class="req-row">
+      <div class="req-main">
+        <div class="name">${escapeHtml(r.client)}</div>
+        <div class="rule">${escapeHtml(r.task)} · 의뢰일 ${fmtShort(new Date(r.received))}</div>
+        <div class="gcal-links">
+          <button class="gcal-link" onclick="openGCal('received','${r.id}')">🗓 의뢰일</button>
+          <button class="gcal-link" onclick="openGCal('reply','${r.id}')">🗓 회신일</button>
+          <button class="gcal-link" onclick="openGCal('statutory','${r.id}')">🗓 법정신고일</button>
+        </div>
+      </div>
+      <div class="req-dates">
+        <div class="req-date-line">
+          <span class="req-date-label">회신</span>
+          <span class="dates">${fmtShort(reply)}</span>
+          <span class="dday ${ddReply.cls}">${ddReply.label}</span>
+        </div>
+        <div class="req-date-line">
+          <span class="req-date-label">신고</span>
+          <span class="dates">${fmtShort(statutory)}</span>
+          <span class="dday ${ddStat.cls}">${ddStat.label}</span>
+        </div>
+      </div>
+      <div class="check-wrap">
+        <input type="checkbox" onchange="completeRequest('${r.id}', this)">
+        <div class="stamp" id="stamp-req-${r.id}">완료</div>
+      </div>
+      <button class="del" title="삭제" onclick="deleteRequest('${r.id}')">×</button>
+    </div>
+  `;
+}
+
+/* ---------- 월간 뷰 ---------- */
+function renderMonthList(year, month){
+  const recurList = document.getElementById('recurList');
+  const occItems = state.recurring
+    .filter(matchesFilter)
+    .map(item => ({item, occ: occurrenceForMonth(item, year, month)}))
+    .filter(x => x.occ)
+    .sort((a,b)=>a.occ-b.occ);
+  recurList.innerHTML = occItems.length === 0
+    ? '<div class="empty">이 달에는 해당하는 정기 기한이 없습니다.</div>'
+    : occItems.map(({item, occ}) => recurringRowHtml(item, occ)).join('');
+
+  const reqList = document.getElementById('reqList');
+  const active = state.requests.filter(r=>{
+    if(r.done) return false;
+    const dr = new Date(r.reply), ds = new Date(r.statutory);
+    return (dr.getFullYear()===year && dr.getMonth()+1===month) ||
+           (ds.getFullYear()===year && ds.getMonth()+1===month);
+  }).sort((a,b)=> Math.min(new Date(a.reply), new Date(a.statutory)) - Math.min(new Date(b.reply), new Date(b.statutory)));
+  reqList.innerHTML = active.length === 0
+    ? '<div class="empty">이 달에 회신·신고 기한이 있는 의뢰가 없습니다.</div>'
+    : active.map(requestRowHtml).join('');
+
+  renderDoneList();
+}
+
+/* ---------- 연간 뷰 (월별 요약, 클릭 시 해당 월로 이동) ---------- */
+function renderYearList(year){
+  const recurList = document.getElementById('recurList');
+  let recurHtml = '';
+  for(let m=1;m<=12;m++){
+    const items = state.recurring
+      .filter(matchesFilter)
+      .map(item => ({item, occ: occurrenceForMonth(item, year, m)}))
+      .filter(x=>x.occ)
+      .sort((a,b)=>a.occ-b.occ);
+    if(items.length === 0) continue;
+    recurHtml += `<div class="month-group-label" onclick="jumpToMonth(${year},${m})" style="cursor:pointer;">${year}년 ${m}월 ▸</div>`;
+    items.forEach(({item, occ})=>{
+      const checked = !!(item.completions && item.completions[dateKey(occ)]);
+      const dd = checked ? {cls:'done', label:'완료'} : ddayInfo(occ);
+      recurHtml += `
+        <div class="row" style="grid-template-columns:1fr auto auto 42px;" onclick="jumpToMonth(${year},${m})" title="클릭하면 ${m}월로 이동">
+          <div>
+            <div class="name">${tagBadgesHtml(item)}${escapeHtml(item.name)}</div>
+            <div class="rule">${monthsLabel(item)} ${dayLabel(item)}</div>
+          </div>
+          <div class="dates">${fmtShort(occ)}</div>
+          <div class="dday ${dd.cls}">${dd.label}</div>
+          <div></div>
+        </div>
+      `;
+    });
+  }
+  recurList.innerHTML = recurHtml || '<div class="empty">등록된 정기 기한이 없습니다.</div>';
+
+  const reqList = document.getElementById('reqList');
+  let reqHtml = '';
+  for(let m=1;m<=12;m++){
+    const events = [];
+    state.requests.filter(r=>!r.done).forEach(r=>{
+      const dr = new Date(r.reply), ds = new Date(r.statutory);
+      if(dr.getFullYear()===year && dr.getMonth()+1===m) events.push({r, date:dr, tag:'회신'});
+      if(ds.getFullYear()===year && ds.getMonth()+1===m) events.push({r, date:ds, tag:'신고'});
+    });
+    events.sort((a,b)=>a.date-b.date);
+    if(events.length === 0) continue;
+    reqHtml += `<div class="month-group-label" onclick="jumpToMonth(${year},${m})" style="cursor:pointer;">${year}년 ${m}월 ▸</div>`;
+    events.forEach(({r, date, tag})=>{
+      const dd = ddayInfo(date);
+      reqHtml += `
+        <div class="row" style="grid-template-columns:1fr auto auto 42px;" onclick="jumpToMonth(${year},${m})" title="클릭하면 ${m}월로 이동">
+          <div>
+            <div class="name">${escapeHtml(r.client)}</div>
+            <div class="rule">${escapeHtml(r.task)} · ${tag}</div>
+          </div>
+          <div class="dates">${fmtShort(date)}</div>
+          <div class="dday ${dd.cls}">${dd.label}</div>
+          <div></div>
+        </div>
+      `;
+    });
+  }
+  reqList.innerHTML = reqHtml || '<div class="empty">등록된 의뢰가 없습니다.</div>';
+
+  renderDoneList();
+}
+
+function renderDoneList(){
+  const doneList = document.getElementById('reqDoneList');
+  const done = state.requests.filter(r=>r.done);
+  doneList.innerHTML = done.length === 0 ? '<div class="empty">완료된 의뢰가 없습니다.</div>' : '';
+  done.sort((a,b)=> new Date(b.statutory) - new Date(a.statutory));
+  done.forEach(r=>{
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(r.client)}</div>
+        <div class="rule">${escapeHtml(r.task)} · 완료일 ${r.doneDate? fmtShort(new Date(r.doneDate)):''}</div>
+      </div>
+      <div class="dates">신고 ${fmtShort(new Date(r.statutory))}</div>
+      <div class="dday normal">완료</div>
+      <div></div>
+      <button class="del" title="삭제" onclick="deleteRequest('${r.id}')">×</button>
+    `;
+    doneList.appendChild(row);
+  });
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ---------- 월 체크박스 초기화 ---------- */
+function buildMonthPicker(){
+  const wrap = document.getElementById('rMonths');
+  wrap.innerHTML = '';
+  const everyLabel = document.createElement('label');
+  everyLabel.innerHTML = `<input type="checkbox" id="rMonthEvery" checked onchange="onEveryToggle()"> 매월`;
+  wrap.appendChild(everyLabel);
+  for(let m=1;m<=12;m++){
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" class="rMonthBox" value="${m}" disabled> ${m}`;
+    wrap.appendChild(l);
+  }
+}
+function onEveryToggle(){
+  const every = document.getElementById('rMonthEvery').checked;
+  document.querySelectorAll('.rMonthBox').forEach(cb=>{
+    cb.disabled = every;
+    if(every) cb.checked = false;
+  });
+}
+
+/* ---------- 액션 ---------- */
+function togglePanel(id){
+  document.getElementById(id).classList.toggle('open');
+}
+
+function addRecurring(){
+  const name = document.getElementById('rName').value.trim();
+  if(!name){ toast('업무명을 입력해 주세요.'); return; }
+  const every = document.getElementById('rMonthEvery').checked;
+  let months = 'every';
+  if(!every){
+    months = Array.from(document.querySelectorAll('.rMonthBox:checked')).map(cb=>parseInt(cb.value));
+    if(months.length===0){ toast('해당 월을 선택해 주세요.'); return; }
+  }
+  const isLast = document.getElementById('rLastDay').checked;
+  const day = isLast ? 'last' : Math.max(1, Math.min(31, parseInt(document.getElementById('rDay').value)||1));
+  const memo = document.getElementById('rMemo').value.trim();
+  const tags = [];
+  if(document.getElementById('rTagNotice').checked) tags.push('notice');
+  if(document.getElementById('rTagFiling').checked) tags.push('filing');
+  if(document.getElementById('rTagPayment').checked) tags.push('payment');
+  if(tags.length===0){ toast('구분(안내/신고/납부)을 하나 이상 선택해 주세요.'); return; }
+
+  state.recurring.push({
+    id: 'r'+Date.now(),
+    name, months, day, memo, tags, completions:{}
+  });
+  saveState();
+  document.getElementById('rName').value='';
+  document.getElementById('rMemo').value='';
+  document.getElementById('rTagNotice').checked=false;
+  document.getElementById('rTagFiling').checked=true;
+  document.getElementById('rTagPayment').checked=false;
+  togglePanel('panelRecur');
+  render();
+  toast('정기 기한이 등록되었습니다.');
+}
+
+function deleteRecurring(id){
+  if(!confirm('삭제하시겠습니까?')) return;
+  state.recurring = state.recurring.filter(r=>r.id!==id);
+  saveState();
+  render();
+}
+
+function completeRecurring(id, occKey, checkbox){
+  const item = state.recurring.find(r=>r.id===id);
+  if(!item) return;
+  item.completions = item.completions || {};
+  if(checkbox.checked){
+    item.completions[occKey] = true;
+  } else {
+    delete item.completions[occKey];
+  }
+  saveState();
+  if(checkbox.checked){
+    const stampSafeId = id + '-' + occKey.replace(/-/g,'');
+    const stamp = document.getElementById('stamp-'+stampSafeId);
+    if(stamp) stamp.classList.add('play');
+    setTimeout(()=>{ render(); }, 480);
+  } else {
+    render();
+  }
+}
+
+function addRequest(){
+  const client = document.getElementById('qClient').value.trim();
+  const task = document.getElementById('qTask').value.trim();
+  const dateVal = document.getElementById('qDate').value;
+  const statutoryVal = document.getElementById('qStatutory').value;
+  if(!client || !dateVal || !statutoryVal){ toast('거래처명, 의뢰일, 법정신고일을 모두 입력해 주세요.'); return; }
+  const received = new Date(dateVal+'T00:00:00');
+  const statutory = new Date(statutoryVal+'T00:00:00');
+  const reply = addBusinessDays(received, 5);
+
+  state.requests.push({
+    id:'q'+Date.now(),
+    client, task,
+    received: dateKey(received),
+    reply: dateKey(reply),
+    statutory: dateKey(statutory),
+    done:false
+  });
+  saveState();
+  document.getElementById('qClient').value='';
+  document.getElementById('qTask').value='';
+  document.getElementById('qDate').value='';
+  document.getElementById('qStatutory').value='';
+  togglePanel('panelReq');
+  render();
+  toast('의뢰가 등록되었습니다. 회신일은 의뢰일+5영업일로 자동 계산되었습니다.');
+}
+
+function deleteRequest(id){
+  if(!confirm('삭제하시겠습니까?')) return;
+  state.requests = state.requests.filter(r=>r.id!==id);
+  saveState();
+  render();
+}
+
+function completeRequest(id, checkbox){
+  const r = state.requests.find(x=>x.id===id);
+  if(!r) return;
+  r.done = true;
+  r.doneDate = dateKey(todayDate());
+  saveState();
+  const stamp = document.getElementById('stamp-req-'+id);
+  stamp.classList.add('play');
+  setTimeout(()=>{ render(); }, 480);
+}
+
+function toggleDoneView(){
+  const el = document.getElementById('reqDoneList');
+  const btn = document.getElementById('toggleDoneBtn');
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  btn.textContent = show ? '완료된 의뢰 숨기기' : '완료된 의뢰 보기';
+}
+
+/* ---------- 알림 ---------- */
+function requestNotifyPermission(){
+  if(!('Notification' in window)){ toast('이 브라우저는 알림을 지원하지 않습니다.'); return; }
+  Notification.requestPermission().then(p=>{
+    toast(p==='granted' ? '알림이 켜졌습니다.' : '알림 권한이 허용되지 않았습니다.');
+  });
+}
+function checkNotify(overdue, soon){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  const key = 'lastNotify_'+dateKey(todayDate());
+  if(localStorage.getItem(key)) return;
+  if(overdue>0 || soon>0){
+    new Notification('기한관리대장', {
+      body: `기한초과 ${overdue}건, 임박 ${soon}건이 있습니다.`,
+    });
+    localStorage.setItem(key, '1');
+  }
+}
+
+/* ---------- 구글 캘린더 연동 (Quick Add 링크, 별도 로그인/연동 불필요) ---------- */
+function gcalUrl(title, dateObj, details){
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth()+1).padStart(2,'0');
+  const d = String(dateObj.getDate()).padStart(2,'0');
+  const start = `${y}${m}${d}`;
+  const endObj = addDays(dateObj, 1);
+  const ey = endObj.getFullYear(), em = String(endObj.getMonth()+1).padStart(2,'0'), ed = String(endObj.getDate()).padStart(2,'0');
+  const end = `${ey}${em}${ed}`;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${start}/${end}`,
+    details: details || ''
+  });
+  return 'https://calendar.google.com/calendar/render?' + params.toString();
+}
+function openGCal(kind, id){
+  const r = state.requests.find(x=>x.id===id);
+  if(!r) return;
+  const common = `taxmancall 기한관리대장\n거래처: ${r.client}\n내용: ${r.task}\n의뢰일: ${r.received}\n회신일: ${r.reply}\n법정신고일: ${r.statutory}`;
+  let title, dateStr;
+  if(kind === 'received'){ title = `[의뢰] ${r.client} - ${r.task}`; dateStr = r.received; }
+  else if(kind === 'reply'){ title = `[회신] ${r.client} - ${r.task}`; dateStr = r.reply; }
+  else { title = `[법정신고] ${r.client} - ${r.task}`; dateStr = r.statutory; }
+  const d = new Date(dateStr+'T00:00:00');
+  window.open(gcalUrl(title, d, common), '_blank');
+}
+
+/* ---------- 내보내기 / 불러오기 ---------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'taxmancall_deadline_'+dateKey(todayDate())+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data.recurring || !data.requests) throw new Error('형식 오류');
+      state = data;
+      saveState();
+      render();
+      toast('불러오기가 완료되었습니다.');
+    }catch(err){
+      toast('파일을 읽을 수 없습니다. JSON 형식을 확인해 주세요.');
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- 초기화 ---------- */
+buildMonthPicker();
+render();
+</script>
+</body>
+</html>
