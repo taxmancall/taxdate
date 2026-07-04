@@ -91,6 +91,7 @@
   .calendar-weekdays{
     display:grid;
     grid-template-columns:repeat(7,1fr);
+    gap:2px;
     font-family:"Roboto Mono",monospace;
     font-size:11px;
     color:var(--muted);
@@ -111,6 +112,8 @@
     border:1px solid transparent;
     padding:4px 4px 3px;
     min-height:64px;
+    min-width:0;
+    overflow:hidden;
     display:flex;
     flex-direction:column;
     gap:2px;
@@ -132,6 +135,7 @@
     display:flex;
     flex-direction:column;
     gap:1px;
+    min-width:0;
     overflow:hidden;
   }
   .cal-item-chip{
@@ -179,11 +183,92 @@
   .side-cell.overdue .num{color:var(--stamp);}
   .side-cell.soon .num{color:var(--amber);}
   .side-cell.ok .num{color:var(--seal-green);}
+  .side-cell{cursor:pointer;transition:background 0.15s;}
+  .side-cell:hover{background:#EFEDE2;}
+  .side-cell.active{border-color:var(--ink);background:#EFEDE2;}
+  .side-cell .label{user-select:none;}
+
+  .summary-detail{
+    border:1px solid var(--line);
+    background:var(--paper-raise);
+    padding:12px 16px;
+    margin:-14px 0 22px;
+  }
+  .summary-detail-head{
+    font-family:"Noto Serif KR",serif;
+    font-weight:700;
+    font-size:13px;
+    color:var(--ink);
+    margin-bottom:8px;
+  }
+  .summary-detail-list{display:flex;flex-direction:column;}
+  .summary-detail-item{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line-soft);
+  }
+  .summary-detail-item:last-child{border-bottom:none;}
+  .sdi-name{flex:1;color:var(--ink);min-width:0;}
+  .sdi-date{color:var(--muted);font-size:11px;flex-shrink:0;}
+  .summary-detail-empty{font-size:12px;color:var(--muted);}
+
+  /* 핵심 신고기한 D-Day (강조용) */
+  .hero-dday{margin:18px 0 0;}
+  .hero-dday-head{
+    font-family:"Noto Serif KR",serif;
+    font-weight:700;
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:8px;
+    letter-spacing:0.04em;
+  }
+  .hero-dday-list{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .hero-card{
+    flex:1;
+    min-width:150px;
+    border:1px solid var(--line);
+    background:var(--paper-raise);
+    padding:14px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .hero-card .hc-name{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-weight:600;
+    line-height:1.3;
+  }
+  .hero-card .hc-dday{
+    font-family:"Roboto Mono",monospace;
+    font-size:36px;
+    font-weight:700;
+    line-height:1;
+  }
+  .hero-card .hc-date{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .hero-card.overdue .hc-dday{color:var(--stamp);}
+  .hero-card.today .hc-dday{color:var(--stamp-bright);}
+  .hero-card.soon .hc-dday{color:var(--amber);}
+  .hero-card.normal .hc-dday{color:var(--ink-soft);}
+  .hero-card.done .hc-dday{color:var(--seal-green);}
+  .hero-empty{
+    font-size:12px;
+    color:var(--muted);
+    padding:10px 2px;
+  }
 
   @media(max-width:640px){
     .overview-row{flex-direction:column;}
     .summary-side{flex-direction:row;width:100%;}
     .cal-item-chip{font-size:8.5px;}
+    .hero-card{min-width:120px;padding:12px 12px;}
+    .hero-card .hc-dday{font-size:26px;}
   }
 
   /* section */
@@ -363,6 +448,8 @@
     border-radius:2px;letter-spacing:0.02em;vertical-align:middle;
   }
   .req-cat.cat-startup{background:#DCEAE4;color:var(--seal-green);}
+  .req-cat.cat-move{background:#D7ECE8;color:#2F7D6E;}
+  .req-cat.cat-new{background:#D8E8F5;color:#2E6DA4;}
   .req-cat.cat-transfer{background:#F1D9D5;color:var(--stamp);}
   .req-cat.cat-gift{background:#F4E3C6;color:var(--amber);}
   .req-cat.cat-inherit{background:#DCE1EA;color:var(--ink);}
@@ -492,6 +579,11 @@
     <button class="vt-btn vt-mode" id="modeToggleBtn" onclick="toggleViewMode()">연간보기</button>
   </div>
 
+  <div class="hero-dday" id="heroDday">
+    <div class="hero-dday-head">이달의 핵심 신고기한</div>
+    <div class="hero-dday-list" id="heroDdayList"></div>
+  </div>
+
   <div class="overview-row" id="overviewRow">
     <div class="calendar-box" id="calendarBox">
       <div class="calendar-weekdays">
@@ -500,10 +592,15 @@
       <div class="calendar-grid" id="calendarGrid"></div>
     </div>
     <div class="summary-side">
-      <div class="side-cell overdue"><div class="num mono" id="cntOverdue">0</div><div class="label">기한초과</div></div>
-      <div class="side-cell soon"><div class="num mono" id="cntSoon">0</div><div class="label">3일 이내</div></div>
-      <div class="side-cell ok"><div class="num mono" id="cntOk">0</div><div class="label">진행중</div></div>
+      <div class="side-cell overdue" id="cellOverdue" onclick="toggleSummaryDetail('overdue')"><div class="num mono" id="cntOverdue">0</div><div class="label">기한초과 ▾</div></div>
+      <div class="side-cell soon" id="cellSoon" onclick="toggleSummaryDetail('soon')"><div class="num mono" id="cntSoon">0</div><div class="label">3일 이내 ▾</div></div>
+      <div class="side-cell ok" id="cellOk" onclick="toggleSummaryDetail('ok')"><div class="num mono" id="cntOk">0</div><div class="label">진행중 ▾</div></div>
     </div>
+  </div>
+
+  <div class="summary-detail" id="summaryDetail" style="display:none;">
+    <div class="summary-detail-head" id="summaryDetailHead"></div>
+    <div class="summary-detail-list" id="summaryDetailList"></div>
   </div>
 
   <section class="block">
@@ -583,12 +680,26 @@
       <h2>의뢰 건별 처리기한</h2>
       <button class="btn-add" onclick="togglePanel('panelReq')">+ 의뢰 추가</button>
     </div>
+    <div class="tag-filter" id="staffFilter"></div>
     <div class="panel" id="panelReq">
       <div class="fields">
+        <div>
+          <label>담당직원</label>
+          <select id="qStaff" style="font-family:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);">
+            <option value="">담당자 선택</option>
+            <option value="임채연">임채연</option>
+            <option value="임민지">임민지</option>
+            <option value="최민정">최민정</option>
+            <option value="김연주">김연주</option>
+            <option value="세무사">세무사</option>
+          </select>
+        </div>
         <div>
           <label>구분</label>
           <select id="qCategory" style="font-family:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);">
             <option value="사업">사업</option>
+            <option value="이관">이관</option>
+            <option value="신규">신규</option>
             <option value="양도">양도</option>
             <option value="증여">증여</option>
             <option value="상속">상속</option>
@@ -598,11 +709,19 @@
         </div>
         <div>
           <label>거래처명/이름</label>
-          <input type="text" id="qClient" placeholder="예: 용인 흥덕 경남아너스빌">
+          <input type="text" id="qClient" placeholder="거래처명 또는 의뢰인명 입력">
+        </div>
+        <div>
+          <label>연락처</label>
+          <input type="text" id="qPhone" placeholder="010-0000-0000" maxlength="13" oninput="formatPhoneInput(this)">
         </div>
         <div>
           <label>의뢰일</label>
           <input type="date" id="qDate">
+        </div>
+        <div>
+          <label>예상완료일</label>
+          <input type="date" id="qExpected">
         </div>
         <div>
           <label>법정신고일</label>
@@ -610,7 +729,7 @@
         </div>
         <div style="flex:1;min-width:260px;">
           <label>의뢰 내용 (상세히)</label>
-          <textarea id="qTask" rows="3" placeholder="예: 2024.3 취득한 분양권을 2026.5 배우자에게 증여, 증여재산가액 산정 및 이월과세 적용 여부 검토 요청" style="width:100%;font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--line);resize:vertical;"></textarea>
+          <textarea id="qTask" rows="3" style="width:100%;font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--line);resize:vertical;"></textarea>
         </div>
       </div>
       <div class="panel-actions">
@@ -619,7 +738,7 @@
       </div>
     </div>
     <div id="reqList"></div>
-    <div class="memo">※ 회신일 = 의뢰일 + 5영업일(토·일요일 제외 자동계산). 법정신고일은 해당 건의 실제 세법상 신고·납부기한을 직접 입력하세요(홈택스·국세청 기준으로 확인). 이 목록은 to-do 방식으로, 월/연 이동과 무관하게 완료 체크 전까지 계속 표시됩니다.</div>
+    <div class="memo">※ 예상완료일과 법정신고일은 해당 건의 실제 사정에 맞춰 직접 입력하세요(법정신고일은 홈택스·국세청 기준으로 확인). 이 목록은 to-do 방식으로, 월/연 이동과 무관하게 완료 체크 전까지 계속 표시됩니다.</div>
     <button class="done-toggle" id="toggleDoneBtn" onclick="toggleDoneView()">완료된 의뢰 보기</button>
     <div id="reqDoneList" class="done-list" style="display:none;"></div>
   </section>
@@ -656,7 +775,7 @@ const STORAGE_KEY = 'taxmancall_deadline_v1';
       이 브라우저에만 저장되는 방식으로 동작합니다(정기 신고 기한은
       항상 브라우저 로컬에만 저장되며 공유 대상이 아닙니다).
    ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwU62n7nVZEWS6DeKFoaFPz3RgbeUhy-UHLlzs_YjwTwMSGTeKwnjUpJEV-4v176Ky6/exec'; // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyvhZCI9KslHES1Xfm03zNjykQLyJ7TCTSGhTIVbg38BxmV06vrj94H3ozZity1lGOS/exec'; // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
 const SHEET_PW_KEY = 'taxmancall_sheet_pw';
 
 function cloudEnabled(){ return !!GAS_URL; }
@@ -715,6 +834,24 @@ async function cloudSaveRequests(){
   }
 }
 let state = loadState();
+applyNameMigrations(state);
+
+/* 코드상 기본 항목명이 바뀌었을 때, 이미 브라우저에 저장된(localStorage) 옛 이름을
+   자동으로 새 이름으로 맞춰주는 마이그레이션. completions(체크 기록)은 그대로 유지됨. */
+function applyNameMigrations(st){
+  const RENAME_MAP = {
+    'r35': { from: ['전주 4대보험 입사·퇴사 처리', '지난주 4대보험 입사·퇴사 처리'], to: '저번주 4대보험 입사·퇴사 처리' }
+  };
+  let changed = false;
+  (st.recurring || []).forEach(item=>{
+    const rule = RENAME_MAP[item.id];
+    if(rule && rule.from.includes(item.name)){
+      item.name = rule.to;
+      changed = true;
+    }
+  });
+  if(changed) saveState();
+}
 
 function loadState(){
   try{
@@ -745,9 +882,9 @@ function loadState(){
       {id:'r20', name:'성실신고확인 안내 2차', months:[4], day:15, memo:'6/30 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
       {id:'r21', name:'성실신고확인 안내 3차', months:[5], day:15, memo:'6/30 신고기한 사전안내, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
       {id:'r22', name:'개인사업자 신용카드·계좌 등록 안내', months:'every', day:15, memo:'홈택스 사업용신용카드는 등록월 다음달 15일경 등록완료 확인 가능(국세청). 복식부기의무자는 사업용계좌 신고 의무(미신고 시 가산세, 국세청)', tags:['notice'], completions:{}},
-      {id:'r23', name:'양도소득세 예정신고 대상 확인', months:'every', day:'last', memo:'예정신고기한 기산일: 양도일이 속하는 달의 말일부터 2개월(부동산 등)/양도일이 속하는 반기의 말일부터 2개월(주식), 소득세법 §105·106, 국세청', tags:['notice'], completions:{}},
-      {id:'r24', name:'상속세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 상속개시일이 속하는 달의 말일부터 6개월, 상속세및증여세법 §67①, 국세청', tags:['notice'], completions:{}},
-      {id:'r25', name:'증여세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 증여일이 속하는 달의 말일부터 3개월, 상속세및증여세법 §68①, 국세청', tags:['notice'], completions:{}},
+      {id:'r23', name:'양도소득세 예정신고 대상 확인', months:'every', day:'last', memo:'예정신고기한 기산일: 양도일이 속하는 달의 말일부터 2개월(부동산 등)/양도일이 속하는 반기의 말일부터 2개월(주식), 소득세법 §105·106, 국세청', tags:['office'], completions:{}},
+      {id:'r24', name:'상속세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 상속개시일이 속하는 달의 말일부터 6개월, 상속세및증여세법 §67①, 국세청', tags:['office'], completions:{}},
+      {id:'r25', name:'증여세 신고 대상 확인', months:'every', day:'last', memo:'신고기한 기산일: 증여일이 속하는 달의 말일부터 3개월, 상속세및증여세법 §68①, 국세청', tags:['office'], completions:{}},
       {id:'r26', name:'근로소득 간이지급명세서(상용근로자) 제출', months:[1,7], day:31, memo:'상반기(1~6월) 지급분→7/31, 하반기(7~12월) 지급분→익년1/31 제출. 소득세법 §164의3①. 매월 제출 전환은 2027.1.1 시행 예정(소규모사업자는 2028.12.31까지 반기 제출 유예), 국세청', tags:['filing'], completions:{}},
       {id:'r27', name:'연말정산(근로소득세액) 계산 완료', months:[2], day:'last', memo:'다음연도 2월분 근로소득 지급 시 연말정산(2월분을 2월말까지 미지급 시 2월 말일 지급 간주), 소득세법 §137①, 국세청', tags:['filing'], completions:{}},
       {id:'r28', name:'연말정산분 원천세 신고·납부 및 지급명세서 제출', months:[3], day:10, memo:'연말정산 원천징수이행상황신고·납부 및 근로소득 지급명세서 제출기한, 소득세법 §128, §164①, 국세청', tags:['filing','payment'], completions:{}},
@@ -757,8 +894,13 @@ function loadState(){
       {id:'r32', name:'사무실 매출 세금계산서 발행 확인', months:'every', day:10, memo:'당월 사무소 매출분(수임료 등) 세금계산서 발행 체크. 발급기한은 공급시기가 속하는 달의 다음달 10일(부가가치세법 §34③, 같은 법 시행령 §70). 원제우세무사사무소 자체 관리용', tags:['office'], completions:{}},
       {id:'r33', name:'종합소득세 중간예납 안내', months:[11], day:1, memo:'종합소득세 중간예납(11/30, 고지납부 원칙, 소득세법 §65) 사전안내용, 사무소 내부관리 기준(법정기한 아님)', tags:['notice'], completions:{}},
       {id:'r34', name:'전월 기장료·조정료 미수 확인 보고', months:'every', day:20, memo:'원제우세무사사무소 자체 수임료(기장료·조정료) 미수금 확인 및 보고용. 세법상 신고·납부 의무와 무관한 사무소 내부 경영관리 항목', tags:['office'], completions:{}},
-      {id:'r35', name:'전주 4대보험 입사·퇴사 처리', weekly:true, weekday:1, memo:'거래처 4대보험 취득·상실 신고 자료를 매주 월요일 처리하는 사무소 내부 업무 루틴. 법정 신고기한(사유발생일의 다음달 15일)과는 별개의 사무소 처리 체크리스트', tags:['office'], completions:{}},
+      {id:'r35', name:'저번주 4대보험 입사·퇴사 처리', weekly:true, weekday:1, memo:'거래처 4대보험 취득·상실 신고 자료를 매주 월요일 처리하는 사무소 내부 업무 루틴. 법정 신고기한(사유발생일의 다음달 15일)과는 별개의 사무소 처리 체크리스트', tags:['office'], completions:{}},
       {id:'r36', name:'일용근로소득 지급명세서 제출', months:'every', day:'last', memo:'일용근로자 지급명세서(사업소득 간이지급명세서와는 별개), 지급일이 속하는 달의 다음달 말일까지 제출. 2021.7.1.부터 분기별→매월 제출로 단축, 소득세법 §164①. 홈택스 "일용·간이지급명세서" 메뉴에서 사업소득 간이지급명세서와 함께 제출 가능', tags:['filing'], completions:{}},
+      {id:'r37', name:'사업장현황신고', months:[2], day:10, memo:'부가가치세 면세사업자(개인)의 해당 과세기간 수입금액 등 신고, 소득세법 §78①, 국세청', tags:['filing'], completions:{}},
+      {id:'r38', name:'폐업 사업자 부가가치세 확정신고 대상 확인', months:'every', day:'last', memo:'개별 신고·납부기한: 폐업일이 속하는 달의 다음 달 25일까지(외국법인은 50일), 부가가치세법 §49①·§67①, 국세청. 폐업일 기준으로 건별 기한이 다르므로 "의뢰 건" 등록에 개별 법정신고일로 별도 관리 권장', tags:['office'], completions:{}},
+      {id:'r39', name:'의료비 등 세액공제 증명자료 제출(정기)', months:[1], day:7, memo:'병·의원(의료법상 의료기관)·약국(약사법상 약국) 등 자료집중기관의 연말정산간소화 의료비 자료 정기 제출기한(1/1~1/7, 제출시간 06~22시). 부득이한 경우 1/13 22시까지 제출 가능(1/15부터 간소화서비스 반영). 소득세법 §165①, 같은 법 시행령 §216의3①·②·별표4, 국세청. 안경업소(시력교정용 안경·콘택트렌즈)는 병·의원·약국과 달리 실무상 제출율이 낮아 근로자가 개별 영수증을 직접 발급받아야 하는 경우가 많으므로 별도 안내 필요', tags:['filing'], completions:{}},
+      {id:'r40', name:'의료비 등 세액공제 자료 수정·추가 제출', months:[1], day:18, memo:'정기 제출분 수정·추가 제출기간(통상 1/15~1/18, 제출시간 18~22시), 1/18 22시 이후 제출 불가. 매년 국세청 공지로 정확한 일자 재확인 필요. 소득세법 §165①, 같은 법 시행령 §216의3, 국세청', tags:['filing'], completions:{}},
+      {id:'r41', name:'분납·징수유예 기준 확인(참고)', months:'every', day:'last', memo:'[분납-신고분] 종합소득세·법인세·양도소득세: 납부세액 1천만원 초과 시 신고서에 분납세액만 기재하면 됨(별도 신청기한 없음, 신고기한까지 신고서 제출로 완료). 소득세법 §77·시행령§140, 법인세법§64③·시행령§101 / [분납-고지분] 종합소득세 중간예납 고지분: 별도 신청 없이 고지세액 50% 이하만 납부기한까지 납부하면 잔액은 다음해 1/31까지 자동 분납 / 상속세·증여세: 신고분은 신고기한까지, 고지분은 고지서 납부기한까지 분납신청서 제출(상증세법§70) / 종합부동산세(고지분만 존재): 고지서 송달 후 납부기한 내 신청(종합부동산세법§20) → 위 모두 "3일 전" 규정 없음. [징수유예-3일전] 부가가치세는 원칙적으로 분납제도 자체가 없어 세액이 커서 곤란한 경우 "납부기한등의 연장(징수유예)"을 검토해야 하며, 이 제도만 신청기한이 납부기한 만료일 3일 전까지임(국세기본법§6①·시행령§2⑦). 재해·도난, 사업의 현저한 손실·부도·도산 우려, 본인·동거가족 질병(6개월 이상)·사망, 정보통신망 장애 등 법정 사유가 있어야 승인되며 단순 자금부족은 사유 불인정, 국세청', tags:['office'], completions:{}},
     ],
     requests: [],
   };
@@ -795,6 +937,19 @@ function addBusinessDays(start, n){
   return d;
 }
 
+/* 마감일이 토요일·일요일이면 다음 영업일(월요일)로 이월. 월 경계를 넘어가는
+   예외적인 경우(예: 31일이 토요일)는 달력 표시상의 제약으로 이월하지 않음.
+   ※ 법정공휴일은 별도 공휴일 데이터가 없어 반영하지 못하니, 공휴일과 겹치는
+   경우는 홈택스·국세청 공지로 별도 확인하세요. */
+function adjustForWeekend(date){
+  const wd = date.getDay();
+  let adjusted = date;
+  if(wd === 6) adjusted = addDays(date, 2);
+  else if(wd === 0) adjusted = addDays(date, 1);
+  if(adjusted.getMonth() !== date.getMonth() || adjusted.getFullYear() !== date.getFullYear()) return date;
+  return adjusted;
+}
+
 /* 규칙에 맞는 occurrence 목록 생성 (윈도우: today-40일 ~ today+400일) */
 function ruleOccurrences(rule){
   const today = todayDate();
@@ -816,7 +971,7 @@ function ruleOccurrences(rule){
     for(const m of months){
       const dim = lastDayOfMonth(year, m-1);
       const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
-      const dt = new Date(year, m-1, day);
+      const dt = adjustForWeekend(new Date(year, m-1, day));
       if(dt >= start && dt <= end) occ.push(dt);
     }
   }
@@ -839,7 +994,42 @@ function occurrencesInMonth(rule, year, month){
   if(!months) return [];
   const dim = lastDayOfMonth(year, month-1);
   const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
-  return [new Date(year, month-1, day)];
+  return [adjustForWeekend(new Date(year, month-1, day))];
+}
+
+/* 이달의 핵심 신고기한(D-Day 강조용): 실제 법정신고·납부기한만 선정
+   (안내/사무실 내부체크용 항목은 제외) */
+const CORE_RULE_IDS = ['r1','r6','r7','r8','r9','r10','r11','r12','r37'];
+
+function renderHeroDday(){
+  const wrap = document.getElementById('heroDday');
+  const listEl = document.getElementById('heroDdayList');
+  if(viewMode !== 'month'){ wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  const y = viewDate.getFullYear(), m = viewDate.getMonth()+1;
+  const cards = [];
+  CORE_RULE_IDS.forEach(id=>{
+    const rule = state.recurring.find(r=>r.id===id);
+    if(!rule) return;
+    occurrencesInMonth(rule, y, m).forEach(occ=>{
+      const key = dateKey(occ);
+      const isDone = !!(rule.completions && rule.completions[key]);
+      const dd = isDone ? {cls:'done', label:'완료'} : ddayInfo(occ);
+      cards.push({name: rule.name, date: occ, dd});
+    });
+  });
+  cards.sort((a,b)=>a.date - b.date);
+  if(cards.length === 0){
+    listEl.innerHTML = '<div class="hero-empty">이번 달에는 핵심 신고 항목이 없습니다.</div>';
+    return;
+  }
+  listEl.innerHTML = cards.map(c => `
+    <div class="hero-card ${c.dd.cls}">
+      <div class="hc-name">${c.name}</div>
+      <div class="hc-dday mono">${c.dd.label}</div>
+      <div class="hc-date mono">${fmt(c.date)}</div>
+    </div>
+  `).join('');
 }
 
 /* ---------- 뷰 상태 (월간 / 연간) ---------- */
@@ -885,14 +1075,20 @@ function jumpToMonth(year, month){
   render();
 }
 
-/* 완료되지 않은 가장 이른 occurrence 반환 (과거=기한초과 포함) — 요약 카운트용 */
+/* 완료되지 않은 occurrence 중 "오늘과 가장 가까운 것" 반환 — 요약 카운트용
+   (기존에는 시간순으로 가장 이른 미완료만 반환하여, 오래 체크 안 한 매주/매월
+   반복항목이 임박한 최신 회차를 가려버리는 문제가 있었음) */
 function currentOccurrence(item){
   const occs = ruleOccurrences(item);
   const completions = item.completions || {};
+  const today = todayDate();
+  let best = null, bestAbsDiff = Infinity;
   for(const o of occs){
-    if(!completions[dateKey(o)]) return o;
+    if(completions[dateKey(o)]) continue;
+    const absDiff = Math.abs(o - today);
+    if(absDiff < bestAbsDiff){ bestAbsDiff = absDiff; best = o; }
   }
-  return occs[occs.length-1];
+  return best || occs[occs.length-1];
 }
 
 function ddayInfo(targetDate){
@@ -929,6 +1125,8 @@ function render(){
   document.getElementById('cntSoon').textContent = counts.soon;
   document.getElementById('cntOk').textContent = counts.ok;
   checkNotify(counts.overdue, counts.soon);
+  renderHeroDday();
+  renderSummaryDetail();
 
   /* 기간 라벨 */
   const y = viewDate.getFullYear(), m = viewDate.getMonth()+1;
@@ -989,19 +1187,76 @@ function buildCalendar(year, month){
   grid.innerHTML = html;
 }
 
+/* 요약 카운트 집계 기준(윈도우)
+   - 기한초과: 오늘 기준 과거 10일 이내(diff -10~-1)만 집계
+   - 3일 이내: diff 0(D-DAY)~3
+   - 진행중  : 오늘 기준 미래 10일 이내(diff 4~10)만 집계
+   윈도우 밖(과거 11일 이상 방치 / 미래 11일 이상 남음)은 이 요약 카운트에서는
+   제외됨(목록·캘린더·핵심 신고기한 패널에서는 계속 확인 가능) */
+const SUMMARY_OVERDUE_WINDOW_DAYS = 10;
+const SUMMARY_UPCOMING_WINDOW_DAYS = 10;
+
+function classifyForSummary(dd){
+  if(dd.diff < 0){
+    return (dd.diff >= -SUMMARY_OVERDUE_WINDOW_DAYS) ? 'overdue' : null;
+  }
+  if(dd.diff <= 3) return 'soon';
+  return (dd.diff <= SUMMARY_UPCOMING_WINDOW_DAYS) ? 'ok' : null;
+}
+
+let summaryDetailData = {overdue: [], soon: [], ok: []};
+let summaryDetailActive = null; // 'overdue' | 'soon' | 'ok' | null
+
 function computeSummaryCounts(){
-  let overdue=0, soon=0, ok=0;
+  const lists = {overdue: [], soon: [], ok: []};
+  const tally = (dd, name, dateObj) => {
+    const bucket = classifyForSummary(dd);
+    if(bucket) lists[bucket].push({name, date: dateObj, dd});
+  };
   state.recurring.forEach(item=>{
-    const dd = ddayInfo(currentOccurrence(item));
-    if(dd.cls==='overdue') overdue++; else if(dd.cls==='today'||dd.cls==='soon') soon++; else ok++;
+    const occ = currentOccurrence(item);
+    tally(ddayInfo(occ), item.name, occ);
   });
   state.requests.filter(r=>!r.done).forEach(r=>{
-    const ddReply = ddayInfo(new Date(r.reply));
+    const ddExpected = ddayInfo(new Date(r.expected));
     const ddStat = ddayInfo(new Date(r.statutory));
-    const dd = ddReply.diff <= ddStat.diff ? ddReply : ddStat; // 더 급한 쪽 기준
-    if(dd.cls==='overdue') overdue++; else if(dd.cls==='today'||dd.cls==='soon') soon++; else ok++;
+    const useExpected = ddExpected.diff <= ddStat.diff; // 더 급한 쪽 기준
+    const dd = useExpected ? ddExpected : ddStat;
+    const dateObj = useExpected ? new Date(r.expected) : new Date(r.statutory);
+    const label = `[의뢰${useExpected ? '·예상완료' : '·법정신고'}] ${r.client}${r.task ? ' · '+r.task.slice(0,24) : ''}`;
+    tally(dd, label, dateObj);
   });
-  return {overdue, soon, ok};
+  Object.keys(lists).forEach(k => lists[k].sort((a,b)=>a.date-b.date));
+  summaryDetailData = lists;
+  return {overdue: lists.overdue.length, soon: lists.soon.length, ok: lists.ok.length};
+}
+
+const SUMMARY_DETAIL_TITLE = {overdue:'기한초과 상세', soon:'3일 이내 상세', ok:'진행중 상세'};
+const SUMMARY_DETAIL_CELL_ID = {overdue:'cellOverdue', soon:'cellSoon', ok:'cellOk'};
+
+function renderSummaryDetail(){
+  const panel = document.getElementById('summaryDetail');
+  document.querySelectorAll('.side-cell').forEach(el=>el.classList.remove('active'));
+  if(!summaryDetailActive){ panel.style.display = 'none'; return; }
+  document.getElementById(SUMMARY_DETAIL_CELL_ID[summaryDetailActive]).classList.add('active');
+  const items = summaryDetailData[summaryDetailActive] || [];
+  document.getElementById('summaryDetailHead').textContent = `${SUMMARY_DETAIL_TITLE[summaryDetailActive]} (${items.length}건)`;
+  const listEl = document.getElementById('summaryDetailList');
+  listEl.innerHTML = items.length === 0
+    ? '<div class="summary-detail-empty">해당하는 항목이 없습니다.</div>'
+    : items.map(it => `
+      <div class="summary-detail-item">
+        <span class="sdi-name">${it.name}</span>
+        <span class="sdi-date mono">${fmt(it.date)}</span>
+        <span class="dday ${it.dd.cls}">${it.dd.label}</span>
+      </div>
+    `).join('');
+  panel.style.display = '';
+}
+
+function toggleSummaryDetail(bucket){
+  summaryDetailActive = (summaryDetailActive === bucket) ? null : bucket;
+  renderSummaryDetail();
 }
 
 const TAG_LABEL = {notice:'안내', filing:'신고', payment:'납부', office:'사무실'};
@@ -1032,7 +1287,7 @@ function recurringRowHtml(item, occ){
 }
 
 const CAT_CLASS = {
-  '사업':'cat-startup', '양도':'cat-transfer', '증여':'cat-gift',
+  '사업':'cat-startup', '이관':'cat-move', '신규':'cat-new', '양도':'cat-transfer', '증여':'cat-gift',
   '상속':'cat-inherit', '컨설팅':'cat-consulting', '기타':'cat-etc'
 };
 function catBadgeHtml(cat){
@@ -1042,27 +1297,27 @@ function catBadgeHtml(cat){
 }
 
 function requestRowHtml(r){
-  const reply = new Date(r.reply);
+  const expected = new Date(r.expected);
   const statutory = new Date(r.statutory);
-  const ddReply = ddayInfo(reply);
+  const ddExpected = ddayInfo(expected);
   const ddStat = ddayInfo(statutory);
   return `
     <div class="req-row">
       <div class="req-main">
         <div class="name">${catBadgeHtml(r.category)}${escapeHtml(r.client)}</div>
-        <div class="rule">의뢰일 ${fmtShort(new Date(r.received))}</div>
+        <div class="rule">${r.staff? '담당 '+escapeHtml(r.staff)+' · ' : ''}의뢰일 ${fmtShort(new Date(r.received))}${r.phone? ' · '+escapeHtml(r.phone) : ''}</div>
         <div class="req-task">${escapeHtml(r.task)}</div>
         <div class="gcal-links">
           <button class="gcal-link" onclick="openGCal('received','${r.id}')">🗓 의뢰일</button>
-          <button class="gcal-link" onclick="openGCal('reply','${r.id}')">🗓 회신일</button>
+          <button class="gcal-link" onclick="openGCal('expected','${r.id}')">🗓 예상완료일</button>
           <button class="gcal-link" onclick="openGCal('statutory','${r.id}')">🗓 법정신고일</button>
         </div>
       </div>
       <div class="req-dates">
         <div class="req-date-line">
-          <span class="req-date-label">회신</span>
-          <span class="dates">${fmtShort(reply)}</span>
-          <span class="dday ${ddReply.cls}">${ddReply.label}</span>
+          <span class="req-date-label">완료</span>
+          <span class="dates">${fmtShort(expected)}</span>
+          <span class="dday ${ddExpected.cls}">${ddExpected.label}</span>
         </div>
         <div class="req-date-line">
           <span class="req-date-label">신고</span>
@@ -1098,11 +1353,30 @@ function renderMonthList(year, month){
 }
 
 /* 의뢰 건은 to-do 리스트처럼: 완료 체크 전까지는 월/연 이동과 무관하게 항상 노출 */
+const STAFF_LIST = ['임채연', '임민지', '최민정', '김연주', '세무사'];
+let staffFilter = 'all'; // 'all' | 담당직원명
+
+function buildStaffFilter(){
+  const wrap = document.getElementById('staffFilter');
+  let html = `<button class="tag-chip${staffFilter==='all'?' active':''}" onclick="setStaffFilter('all')">전체</button>`;
+  STAFF_LIST.forEach(n=>{
+    html += `<button class="tag-chip${staffFilter===n?' active':''}" onclick="setStaffFilter('${n}')">${escapeHtml(n)}</button>`;
+  });
+  wrap.innerHTML = html;
+}
+function setStaffFilter(name){
+  staffFilter = name;
+  buildStaffFilter();
+  renderRequestList();
+}
+
 function renderRequestList(){
   const reqList = document.getElementById('reqList');
+  buildStaffFilter();
   const active = state.requests
     .filter(r=>!r.done)
-    .sort((a,b)=> Math.min(new Date(a.reply), new Date(a.statutory)) - Math.min(new Date(b.reply), new Date(b.statutory)));
+    .filter(r=> staffFilter==='all' || r.staff===staffFilter)
+    .sort((a,b)=> Math.min(new Date(a.expected), new Date(a.statutory)) - Math.min(new Date(b.expected), new Date(b.statutory)));
   reqList.innerHTML = active.length === 0
     ? '<div class="empty">진행 중인 의뢰가 없습니다.</div>'
     : active.map(requestRowHtml).join('');
@@ -1271,35 +1545,54 @@ function completeRecurring(id, occKey, checkbox){
   }
 }
 
+function formatPhoneInput(el){
+  let digits = el.value.replace(/\D/g, '').slice(0, 11);
+  let formatted;
+  if(digits.length <= 3){
+    formatted = digits;
+  } else if(digits.length <= 7){
+    formatted = digits.slice(0,3) + '-' + digits.slice(3);
+  } else {
+    formatted = digits.slice(0,3) + '-' + digits.slice(3,7) + '-' + digits.slice(7,11);
+  }
+  el.value = formatted;
+}
+
 function addRequest(){
+  const staff = document.getElementById('qStaff').value.trim();
   const category = document.getElementById('qCategory').value;
   const client = document.getElementById('qClient').value.trim();
+  const phone = document.getElementById('qPhone').value.trim();
   const task = document.getElementById('qTask').value.trim();
   const dateVal = document.getElementById('qDate').value;
+  const expectedVal = document.getElementById('qExpected').value;
   const statutoryVal = document.getElementById('qStatutory').value;
-  if(!client || !dateVal || !statutoryVal){ toast('거래처명/이름, 의뢰일, 법정신고일을 모두 입력해 주세요.'); return; }
+  if(!client || !dateVal || !expectedVal || !statutoryVal){ toast('거래처명/이름, 의뢰일, 예상완료일, 법정신고일을 모두 입력해 주세요.'); return; }
   const received = new Date(dateVal+'T00:00:00');
+  const expected = new Date(expectedVal+'T00:00:00');
   const statutory = new Date(statutoryVal+'T00:00:00');
-  const reply = addBusinessDays(received, 5);
 
   state.requests.push({
     id:'q'+Date.now(),
-    category, client, task,
+    staff, category, client, phone, task,
     received: dateKey(received),
-    reply: dateKey(reply),
+    expected: dateKey(expected),
     statutory: dateKey(statutory),
     done:false
   });
   saveState();
   cloudSaveRequests();
+  document.getElementById('qStaff').value='';
   document.getElementById('qClient').value='';
+  document.getElementById('qPhone').value='';
   document.getElementById('qTask').value='';
   document.getElementById('qDate').value='';
+  document.getElementById('qExpected').value='';
   document.getElementById('qStatutory').value='';
   document.getElementById('qCategory').value='기타';
   togglePanel('panelReq');
   render();
-  toast('의뢰가 등록되었습니다. 회신일은 의뢰일+5영업일로 자동 계산되었습니다.');
+  toast('의뢰가 등록되었습니다.');
 }
 
 function deleteRequest(id){
@@ -1369,11 +1662,11 @@ function gcalUrl(title, dateObj, details){
 function openGCal(kind, id){
   const r = state.requests.find(x=>x.id===id);
   if(!r) return;
-  const common = `taxmancall 기한관리대장\n구분: ${r.category||'-'}\n거래처: ${r.client}\n내용: ${r.task}\n의뢰일: ${r.received}\n회신일: ${r.reply}\n법정신고일: ${r.statutory}`;
+  const common = `taxmancall 기한관리대장\n구분: ${r.category||'-'}\n거래처: ${r.client}\n내용: ${r.task}\n의뢰일: ${r.received}\n예상완료일: ${r.expected}\n법정신고일: ${r.statutory}`;
   let title, dateStr;
   const catPrefix = r.category ? `[${r.category}] ` : '';
   if(kind === 'received'){ title = `[의뢰] ${catPrefix}${r.client}`; dateStr = r.received; }
-  else if(kind === 'reply'){ title = `[회신] ${catPrefix}${r.client}`; dateStr = r.reply; }
+  else if(kind === 'expected'){ title = `[예상완료] ${catPrefix}${r.client}`; dateStr = r.expected; }
   else { title = `[법정신고] ${catPrefix}${r.client}`; dateStr = r.statutory; }
   const d = new Date(dateStr+'T00:00:00');
   window.open(gcalUrl(title, d, common), '_blank');
