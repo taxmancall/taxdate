@@ -357,6 +357,21 @@
     display:flex;align-items:flex-start;gap:14px;
     padding:11px 4px;border-bottom:1px solid var(--line-soft);
   }
+  .req-cat{
+    display:inline-block;font-family:"Roboto Mono",monospace;
+    font-size:9.5px;font-weight:700;padding:1px 6px;margin-right:6px;
+    border-radius:2px;letter-spacing:0.02em;vertical-align:middle;
+  }
+  .req-cat.cat-startup{background:#DCEAE4;color:var(--seal-green);}
+  .req-cat.cat-transfer{background:#F1D9D5;color:var(--stamp);}
+  .req-cat.cat-gift{background:#F4E3C6;color:var(--amber);}
+  .req-cat.cat-inherit{background:#DCE1EA;color:var(--ink);}
+  .req-cat.cat-consulting{background:#E3DEF0;color:#5B4B8A;}
+  .req-cat.cat-etc{background:#E9E7DC;color:var(--muted);}
+  .req-task{
+    font-size:12px;color:var(--ink-soft);margin-top:2px;
+    white-space:pre-line;line-height:1.4;
+  }
   .req-row:hover{background:rgba(0,0,0,0.02);}
   .req-main{flex:1;min-width:0;}
   .req-dates{
@@ -571,12 +586,19 @@
     <div class="panel" id="panelReq">
       <div class="fields">
         <div>
-          <label>거래처명</label>
-          <input type="text" id="qClient" placeholder="예: 용인 흥덕 경남아너스빌">
+          <label>구분</label>
+          <select id="qCategory" style="font-family:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);">
+            <option value="사업">사업</option>
+            <option value="양도">양도</option>
+            <option value="증여">증여</option>
+            <option value="상속">상속</option>
+            <option value="컨설팅">컨설팅</option>
+            <option value="기타" selected>기타</option>
+          </select>
         </div>
         <div>
-          <label>의뢰 내용</label>
-          <input type="text" id="qTask" placeholder="예: 분양권 양도세 검토">
+          <label>거래처명/이름</label>
+          <input type="text" id="qClient" placeholder="예: 용인 흥덕 경남아너스빌">
         </div>
         <div>
           <label>의뢰일</label>
@@ -585,6 +607,10 @@
         <div>
           <label>법정신고일</label>
           <input type="date" id="qStatutory">
+        </div>
+        <div style="flex:1;min-width:260px;">
+          <label>의뢰 내용 (상세히)</label>
+          <textarea id="qTask" rows="3" placeholder="예: 2024.3 취득한 분양권을 2026.5 배우자에게 증여, 증여재산가액 산정 및 이월과세 적용 여부 검토 요청" style="width:100%;font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--line);resize:vertical;"></textarea>
         </div>
       </div>
       <div class="panel-actions">
@@ -630,7 +656,7 @@ const STORAGE_KEY = 'taxmancall_deadline_v1';
       이 브라우저에만 저장되는 방식으로 동작합니다(정기 신고 기한은
       항상 브라우저 로컬에만 저장되며 공유 대상이 아닙니다).
    ================================================================ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwc29cCgzqc4bw772jkJc89Hj4qqMBCVFHWe6bud7bjvFs0tfRuud3g2BrV1lUvXRNa/exec'; // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwU62n7nVZEWS6DeKFoaFPz3RgbeUhy-UHLlzs_YjwTwMSGTeKwnjUpJEV-4v176Ky6/exec'; // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
 const SHEET_PW_KEY = 'taxmancall_sheet_pw';
 
 function cloudEnabled(){ return !!GAS_URL; }
@@ -1005,6 +1031,16 @@ function recurringRowHtml(item, occ){
   `;
 }
 
+const CAT_CLASS = {
+  '사업':'cat-startup', '양도':'cat-transfer', '증여':'cat-gift',
+  '상속':'cat-inherit', '컨설팅':'cat-consulting', '기타':'cat-etc'
+};
+function catBadgeHtml(cat){
+  if(!cat) return '';
+  const cls = CAT_CLASS[cat] || 'cat-etc';
+  return `<span class="req-cat ${cls}">${escapeHtml(cat)}</span>`;
+}
+
 function requestRowHtml(r){
   const reply = new Date(r.reply);
   const statutory = new Date(r.statutory);
@@ -1013,8 +1049,9 @@ function requestRowHtml(r){
   return `
     <div class="req-row">
       <div class="req-main">
-        <div class="name">${escapeHtml(r.client)}</div>
-        <div class="rule">${escapeHtml(r.task)} · 의뢰일 ${fmtShort(new Date(r.received))}</div>
+        <div class="name">${catBadgeHtml(r.category)}${escapeHtml(r.client)}</div>
+        <div class="rule">의뢰일 ${fmtShort(new Date(r.received))}</div>
+        <div class="req-task">${escapeHtml(r.task)}</div>
         <div class="gcal-links">
           <button class="gcal-link" onclick="openGCal('received','${r.id}')">🗓 의뢰일</button>
           <button class="gcal-link" onclick="openGCal('reply','${r.id}')">🗓 회신일</button>
@@ -1117,7 +1154,7 @@ function renderDoneList(){
     row.className = 'row';
     row.innerHTML = `
       <div>
-        <div class="name">${escapeHtml(r.client)}</div>
+        <div class="name">${catBadgeHtml(r.category)}${escapeHtml(r.client)}</div>
         <div class="rule">${escapeHtml(r.task)} · 완료일 ${r.doneDate? fmtShort(new Date(r.doneDate)):''}</div>
       </div>
       <div class="dates">신고 ${fmtShort(new Date(r.statutory))}</div>
@@ -1235,18 +1272,19 @@ function completeRecurring(id, occKey, checkbox){
 }
 
 function addRequest(){
+  const category = document.getElementById('qCategory').value;
   const client = document.getElementById('qClient').value.trim();
   const task = document.getElementById('qTask').value.trim();
   const dateVal = document.getElementById('qDate').value;
   const statutoryVal = document.getElementById('qStatutory').value;
-  if(!client || !dateVal || !statutoryVal){ toast('거래처명, 의뢰일, 법정신고일을 모두 입력해 주세요.'); return; }
+  if(!client || !dateVal || !statutoryVal){ toast('거래처명/이름, 의뢰일, 법정신고일을 모두 입력해 주세요.'); return; }
   const received = new Date(dateVal+'T00:00:00');
   const statutory = new Date(statutoryVal+'T00:00:00');
   const reply = addBusinessDays(received, 5);
 
   state.requests.push({
     id:'q'+Date.now(),
-    client, task,
+    category, client, task,
     received: dateKey(received),
     reply: dateKey(reply),
     statutory: dateKey(statutory),
@@ -1258,6 +1296,7 @@ function addRequest(){
   document.getElementById('qTask').value='';
   document.getElementById('qDate').value='';
   document.getElementById('qStatutory').value='';
+  document.getElementById('qCategory').value='기타';
   togglePanel('panelReq');
   render();
   toast('의뢰가 등록되었습니다. 회신일은 의뢰일+5영업일로 자동 계산되었습니다.');
@@ -1330,11 +1369,12 @@ function gcalUrl(title, dateObj, details){
 function openGCal(kind, id){
   const r = state.requests.find(x=>x.id===id);
   if(!r) return;
-  const common = `taxmancall 기한관리대장\n거래처: ${r.client}\n내용: ${r.task}\n의뢰일: ${r.received}\n회신일: ${r.reply}\n법정신고일: ${r.statutory}`;
+  const common = `taxmancall 기한관리대장\n구분: ${r.category||'-'}\n거래처: ${r.client}\n내용: ${r.task}\n의뢰일: ${r.received}\n회신일: ${r.reply}\n법정신고일: ${r.statutory}`;
   let title, dateStr;
-  if(kind === 'received'){ title = `[의뢰] ${r.client} - ${r.task}`; dateStr = r.received; }
-  else if(kind === 'reply'){ title = `[회신] ${r.client} - ${r.task}`; dateStr = r.reply; }
-  else { title = `[법정신고] ${r.client} - ${r.task}`; dateStr = r.statutory; }
+  const catPrefix = r.category ? `[${r.category}] ` : '';
+  if(kind === 'received'){ title = `[의뢰] ${catPrefix}${r.client}`; dateStr = r.received; }
+  else if(kind === 'reply'){ title = `[회신] ${catPrefix}${r.client}`; dateStr = r.reply; }
+  else { title = `[법정신고] ${catPrefix}${r.client}`; dateStr = r.statutory; }
   const d = new Date(dateStr+'T00:00:00');
   window.open(gcalUrl(title, d, common), '_blank');
 }
