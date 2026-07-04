@@ -834,6 +834,29 @@ async function cloudSaveRequests(){
   }
 }
 let state = loadState();
+ensureDefaultRecurring(state);
+applyNameMigrations(state);
+
+/* 브라우저에 저장된 데이터(state.recurring)에 코드상 기본 항목(buildDefaultRecurring)이
+   빠져있으면 자동으로 보충해줌. 예: 이전 버전에서 삭제했거나, 어떤 이유로든 특정
+   기본 항목(id 기준)이 저장 데이터에 없는 경우 — 완료 기록(completions)이나
+   사용자가 직접 추가한 항목(별도 id)에는 영향 없음. 한 번 보충된 뒤에도, 사용자가
+   그 항목을 다시 의도적으로 삭제하면 재보충 대상에서 제외되도록
+   __removedIds에 기록해 존중함. */
+function ensureDefaultRecurring(st){
+  st.recurring = st.recurring || [];
+  st.__removedDefaultIds = st.__removedDefaultIds || [];
+  const existingIds = new Set(st.recurring.map(r=>r.id));
+  const removedIds = new Set(st.__removedDefaultIds);
+  let changed = false;
+  buildDefaultRecurring().forEach(def=>{
+    if(!existingIds.has(def.id) && !removedIds.has(def.id)){
+      st.recurring.push(def);
+      changed = true;
+    }
+  });
+  if(changed) saveState();
+}
 applyNameMigrations(state);
 
 /* 코드상 기본 항목명이 바뀌었을 때, 이미 브라우저에 저장된(localStorage) 옛 이름을
@@ -859,7 +882,16 @@ function loadState(){
     if(raw) return JSON.parse(raw);
   }catch(e){}
   return {
-    recurring: [
+    recurring: buildDefaultRecurring(),
+    requests: [],
+  };
+}
+
+/* 기본 제공 정기 항목(법정신고/납부 + 사무소 내부 안내·체크 항목).
+   loadState()의 최초 초기값과, 아래 ensureDefaultRecurring()의 "누락 항목 보충"
+   양쪽에서 재사용하기 위해 별도 함수로 분리함. */
+function buildDefaultRecurring(){
+  return [
       {id:'r1', name:'원천세 신고·납부', months:'every', day:10, memo:'홈택스 전자신고', tags:['filing','payment'], completions:{}},
       {id:'r2', name:'지방소득세(특별징수분) 납부', months:'every', day:10, memo:'위택스, 원천세와 동일 기한', tags:['filing','payment'], completions:{}},
       {id:'r3', name:'4대보험 취득·상실 신고', months:'every', day:15, memo:'4대사회보험정보연계센터', tags:['filing'], completions:{}},
@@ -901,9 +933,7 @@ function loadState(){
       {id:'r39', name:'의료비 등 세액공제 증명자료 제출(정기)', months:[1], day:7, memo:'병·의원(의료법상 의료기관)·약국(약사법상 약국) 등 자료집중기관의 연말정산간소화 의료비 자료 정기 제출기한(1/1~1/7, 제출시간 06~22시). 부득이한 경우 1/13 22시까지 제출 가능(1/15부터 간소화서비스 반영). 소득세법 §165①, 같은 법 시행령 §216의3①·②·별표4, 국세청. 안경업소(시력교정용 안경·콘택트렌즈)는 병·의원·약국과 달리 실무상 제출율이 낮아 근로자가 개별 영수증을 직접 발급받아야 하는 경우가 많으므로 별도 안내 필요', tags:['filing'], completions:{}},
       {id:'r40', name:'의료비 등 세액공제 자료 수정·추가 제출', months:[1], day:18, memo:'정기 제출분 수정·추가 제출기간(통상 1/15~1/18, 제출시간 18~22시), 1/18 22시 이후 제출 불가. 매년 국세청 공지로 정확한 일자 재확인 필요. 소득세법 §165①, 같은 법 시행령 §216의3, 국세청', tags:['filing'], completions:{}},
       {id:'r41', name:'분납·징수유예 기준 확인(참고)', months:'every', day:'last', memo:'[분납-신고분] 종합소득세·법인세·양도소득세: 납부세액 1천만원 초과 시 신고서에 분납세액만 기재하면 됨(별도 신청기한 없음, 신고기한까지 신고서 제출로 완료). 소득세법 §77·시행령§140, 법인세법§64③·시행령§101 / [분납-고지분] 종합소득세 중간예납 고지분: 별도 신청 없이 고지세액 50% 이하만 납부기한까지 납부하면 잔액은 다음해 1/31까지 자동 분납 / 상속세·증여세: 신고분은 신고기한까지, 고지분은 고지서 납부기한까지 분납신청서 제출(상증세법§70) / 종합부동산세(고지분만 존재): 고지서 송달 후 납부기한 내 신청(종합부동산세법§20) → 위 모두 "3일 전" 규정 없음. [징수유예-3일전] 부가가치세는 원칙적으로 분납제도 자체가 없어 세액이 커서 곤란한 경우 "납부기한등의 연장(징수유예)"을 검토해야 하며, 이 제도만 신청기한이 납부기한 만료일 3일 전까지임(국세기본법§6①·시행령§2⑦). 재해·도난, 사업의 현저한 손실·부도·도산 우려, 본인·동거가족 질병(6개월 이상)·사망, 정보통신망 장애 등 법정 사유가 있어야 승인되며 단순 자금부족은 사유 불인정, 국세청', tags:['office'], completions:{}},
-    ],
-    requests: [],
-  };
+  ];
 }
 function saveState(){
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1521,6 +1551,8 @@ function addRecurring(){
 function deleteRecurring(id){
   if(!confirm('삭제하시겠습니까?')) return;
   state.recurring = state.recurring.filter(r=>r.id!==id);
+  state.__removedDefaultIds = state.__removedDefaultIds || [];
+  if(!state.__removedDefaultIds.includes(id)) state.__removedDefaultIds.push(id);
   saveState();
   render();
 }
