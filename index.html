@@ -834,8 +834,8 @@ async function cloudSaveRequests(){
   }
 }
 let state = loadState();
-ensureDefaultRecurring(state);
-applyNameMigrations(state);
+try{ ensureDefaultRecurring(state); }catch(err){ console.error('기본 항목 보충 오류:', err); }
+try{ applyNameMigrations(state); }catch(err){ console.error('항목명 마이그레이션 오류:', err); }
 
 /* 브라우저에 저장된 데이터(state.recurring)에 코드상 기본 항목(buildDefaultRecurring)이
    빠져있으면 자동으로 보충해줌. 예: 이전 버전에서 삭제했거나, 어떤 이유로든 특정
@@ -988,13 +988,17 @@ function ruleOccurrences(rule){
   const occ = [];
 
   if(rule.weekly){
+    if(typeof rule.weekday !== 'number') return occ; // 손상된 데이터 방어
     let d = new Date(start);
     while(d.getDay() !== rule.weekday) d = addDays(d, 1);
     while(d <= end){ occ.push(new Date(d)); d = addDays(d, 7); }
     return occ;
   }
 
-  const months = rule.months === 'every' ? [1,2,3,4,5,6,7,8,9,10,11,12] : rule.months;
+  if(rule.day === undefined || rule.day === null) return occ; // 손상된 데이터 방어
+  const months = rule.months === 'every' ? [1,2,3,4,5,6,7,8,9,10,11,12]
+    : Array.isArray(rule.months) ? rule.months : [];
+  if(months.length === 0) return occ; // months 필드 누락/손상 시 조용히 건너뜀
   let y = start.getFullYear();
   const endY = end.getFullYear();
   for(let year=y; year<=endY; year++){
@@ -1012,6 +1016,7 @@ function ruleOccurrences(rule){
 /* 특정 연/월(1-12)에 해당 규칙의 occurrence 배열 반환 (매주 규칙은 여러 건일 수 있음) */
 function occurrencesInMonth(rule, year, month){
   if(rule.weekly){
+    if(typeof rule.weekday !== 'number') return []; // 손상된 데이터 방어
     const occ = [];
     const dim = lastDayOfMonth(year, month-1);
     for(let d=1; d<=dim; d++){
@@ -1020,7 +1025,9 @@ function occurrencesInMonth(rule, year, month){
     }
     return occ;
   }
-  const months = rule.months === 'every' ? true : rule.months.includes(month);
+  if(rule.day === undefined || rule.day === null) return []; // 손상된 데이터 방어
+  const isEvery = rule.months === 'every';
+  const months = isEvery ? true : (Array.isArray(rule.months) && rule.months.includes(month));
   if(!months) return [];
   const dim = lastDayOfMonth(year, month-1);
   const day = rule.day === 'last' ? dim : Math.min(rule.day, dim);
@@ -1149,19 +1156,17 @@ function render(){
   const wd = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][today.getDay()];
   document.getElementById('todayWeekday').textContent = wd;
 
-  /* 요약 카운트는 보고 있는 월/연도와 무관하게 항상 전체 기준(오늘 기준) */
-  const counts = computeSummaryCounts();
-  document.getElementById('cntOverdue').textContent = counts.overdue;
-  document.getElementById('cntSoon').textContent = counts.soon;
-  document.getElementById('cntOk').textContent = counts.ok;
-  checkNotify(counts.overdue, counts.soon);
-  renderHeroDday();
-  renderSummaryDetail();
+  /* 방어적 가드: 저장된 데이터가 어떤 이유로든 배열이 아니면 빈 배열로 복구
+     (하나라도 undefined면 아래 로직 전체가 예외로 멈춰서 캘린더·목록까지
+     안 그려지는 것을 방지) */
+  if(!Array.isArray(state.recurring)) state.recurring = [];
+  if(!Array.isArray(state.requests)) state.requests = [];
 
   /* 기간 라벨 */
   const y = viewDate.getFullYear(), m = viewDate.getMonth()+1;
   document.getElementById('periodLabel').textContent = viewMode === 'month' ? `${y}년 ${m}월` : `${y}년`;
 
+  /* 캘린더·정기 목록(핵심 화면)은 반드시 먼저, 그리고 항상 그려지도록 최우선 처리 */
   if(viewMode === 'month'){
     document.getElementById('calendarBox').style.display = '';
     buildCalendar(y, m);
@@ -1169,6 +1174,28 @@ function render(){
   } else {
     document.getElementById('calendarBox').style.display = 'none';
     renderYearList(y);
+  }
+
+  /* 요약 카운트 / 핵심 신고기한 패널 / 상세목록은 부가 기능이라, 여기서 예외가
+     나도 위의 캘린더·목록 렌더링에는 영향을 주지 않도록 별도로 감쌈 */
+  try{
+    const counts = computeSummaryCounts();
+    document.getElementById('cntOverdue').textContent = counts.overdue;
+    document.getElementById('cntSoon').textContent = counts.soon;
+    document.getElementById('cntOk').textContent = counts.ok;
+    checkNotify(counts.overdue, counts.soon);
+  }catch(err){
+    console.error('요약 카운트 렌더링 오류:', err);
+  }
+  try{
+    renderHeroDday();
+  }catch(err){
+    console.error('핵심 신고기한 패널 렌더링 오류:', err);
+  }
+  try{
+    renderSummaryDetail();
+  }catch(err){
+    console.error('요약 상세목록 렌더링 오류:', err);
   }
 }
 
@@ -1743,8 +1770,14 @@ function toast(msg){
 }
 
 /* ---------- 초기화 ---------- */
-buildMonthPicker();
-render();
+try{
+  buildMonthPicker();
+  render();
+}catch(err){
+  console.error('초기 렌더링 오류:', err);
+  const recurList = document.getElementById('recurList');
+  if(recurList) recurList.innerHTML = '<div class="empty">화면을 불러오는 중 오류가 발생했습니다. F12(개발자도구) 콘솔의 오류 메시지를 확인해 주세요.</div>';
+}
 if(cloudEnabled()){
   document.getElementById('syncBtn').style.display = '';
   document.getElementById('pwBtn').style.display = '';
